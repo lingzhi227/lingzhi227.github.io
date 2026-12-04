@@ -1,0 +1,45 @@
+const $ = s => document.querySelector(s), fmt = n => n.toLocaleString('en-US');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* wafer animation */
+(() => {
+  const c = $('#wafer'), x = c.getContext('2d'), b = $('#play'), labs = [...document.querySelectorAll('.lab.r')];
+  let t = 0.1, last = 0, run = !still;
+  const paint = () => { const s = Wafer.draw(x, c.width, c.height, t); $('#step').textContent = s.step; labs.forEach(l => l.classList.toggle('on', +l.dataset.r === s.region)); };
+  const tick = n => { if (run) { t += Math.min(0.05, (n - last) / 1000); paint(); } last = n; requestAnimationFrame(tick); };
+  b.textContent = run ? 'Pause' : 'Play'; b.onclick = () => { run = !run; b.textContent = run ? 'Pause' : 'Play'; };
+  paint(); requestAnimationFrame(tick);
+})();
+/* replay of a recorded answer (models/gptoss20b/evidence/service-acceptance/chat1.txt, turn 2) */
+(() => {
+  const TEXT = "Provide function and explanation.\n\n```python\ndef merge_sorted_lists(a, b):\n    \"\"\"\n    Merge two already‑sorted lists `a` and `b` into a single sorted list.\n    The function runs in O(len(a)+len(b)) time and uses O(len(a)+len(b)) extra space.\n\n    Parameters\n    ----------\n    a : list\n        First sorted list.\n    b : list\n        Second sorted list.\n\n    Returns\n    -------\n    list\n        A new list containing all elements from `a` and `b` in sorted order.\n    \"\"\"\n    i, j = 0, 0          # indices for a and b\n    merged = []\n\n    # Walk through both lists, picking the smaller current element each time\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # One list may have leftovers; extend the result with them\n    if i < len(a):\n        merged.extend(a[i:])\n    if j < len(b):\n        merged.extend(b[j:])\n\n    return merged\n```\n\n**Explanation**\n\nThe function uses two pointers (`i` for list `a`, `j` for list `b`).  \nAt each step it compares the current elements and appends the smaller one to the result, then advances the corresponding pointer.  \nWhen one list is exhausted, the remaining elements of the other list are already sorted, so we simply append them.  \nThis linear‑time merge is the core of algorithms like merge sort.", TOK = 348, SECS = 0.154;
+  const A = $('#ra'), B = $('#rb'); let id = 0;
+  const show = (el, lab, frac, secs) => { el.textContent = TEXT.slice(0, Math.round(TEXT.length * frac)); el.scrollTop = el.scrollHeight; lab.textContent = `${Math.round(TOK * frac)} tokens, ${secs.toFixed(2)} s`; };
+  const full = () => { show(A, $('#ca'), 1, SECS); show(B, $('#cb'), 1, TOK / 100); A.scrollTop = B.scrollTop = 0; };
+  const play = slow => { const me = ++id, t0 = performance.now(); const f = now => { if (me !== id) return; const s = (now - t0) / 1000 / slow; show(A, $('#ca'), Math.min(1, s / SECS), Math.min(s, SECS)); show(B, $('#cb'), Math.min(1, s / (TOK / 100)), Math.min(s, TOK / 100)); if (s < TOK / 100) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  $('#go').onclick = () => play(1); $('#slow').onclick = () => play(10); full();
+  if (!still && 'IntersectionObserver' in window) { const o = new IntersectionObserver(e => { if (e[0].isIntersecting) { o.disconnect(); play(1); } }, { threshold: 0.6 }); o.observe($('.replay')); }
+})();
+/* decoding speed against prompt length */
+(() => {
+  const S = [
+    { n: 'GPT-OSS-20B', c: 'var(--s1)', d: [[85, 2199], [8000, 2195], [32000, 1961], [64000, 1902], [130000, 1632]] },
+    { n: 'DeepSeek-V2-Lite', c: 'var(--s2)', d: [[25, 1981], [8000, 1866], [16000, 1672], [32000, 1704], [64000, 1129]] },
+    { n: 'Qwen3.8-27B', c: 'var(--s3)', d: [[1000, 1052], [40417, 568]] }
+  ];
+  const draw = () => {
+  const small = $('#line').clientWidth < 620, w = small ? 400 : 1000, h = small ? 300 : 380, l = small ? 46 : 56, r = small ? 14 : 150, t = 14, b = 46, X = v => l + v / 130000 * (w - l - r), Y = v => h - b - v / 2500 * (h - t - b);
+  let g = ''; for (const v of [0, 500, 1000, 1500, 2000, 2500]) g += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 10}" y="${Y(v) + 5}" text-anchor="end">${fmt(v)}</text>`;
+  for (const v of small ? [0, 64000, 130000] : [0, 32000, 64000, 96000, 130000]) g += `<text x="${X(v)}" y="${h - b + 22}" text-anchor="middle">${v ? v / 1000 + 'K' : 0}</text>`;
+  g += `<text x="${(l + w - r) / 2}" y="${h - 4}" text-anchor="middle">Prompt length, tokens</text>`;
+  S.forEach(s => { g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.d.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`; s.d.forEach(p => g += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`); const e = s.d[s.d.length - 1]; g += small ? `<text class="name" x="${X(e[0])}" y="${Y(e[1]) + 22}" text-anchor="${e[0] > 90000 ? 'end' : 'middle'}">${s.n}</text>` : `<text class="name" x="${X(e[0]) + 12}" y="${Y(e[1]) + 5}">${s.n}</text>`; });
+  $('#line').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Decoding speed in tokens per second against prompt length for three models">${g}<line id="cross" y1="${t}" y2="${h - b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
+  $('#legend').innerHTML = S.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('') + '<span style="color:var(--muted)">tokens per second</span>';
+  const pts = S.flatMap(s => s.d.map(p => ({ s, x: p[0], y: p[1] }))), svg = $('#line svg'), tip = $('#tip'), cross = $('#cross');
+  svg.addEventListener('pointermove', e => { const q = svg.getBoundingClientRect(), k = w / q.width, mx = (e.clientX - q.left) * k; const near = pts.reduce((a, p) => Math.abs(X(p.x) - mx) < Math.abs(X(a.x) - mx) ? p : a), same = pts.filter(p => Math.abs(X(p.x) - X(near.x)) < 9); cross.setAttribute('x1', X(near.x)); cross.setAttribute('x2', X(near.x)); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = same.map(p => `<i style="background:${p.s.c}"></i>${p.s.n}, ${fmt(p.x)} tokens: <b>${fmt(p.y)}</b>/s`).join('<br>'); tip.hidden = false; const left = X(near.x) / k + 14; tip.style.left = Math.max(0, Math.min(left, q.width - tip.offsetWidth)) + 'px'; tip.style.top = '60px'; });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
+  };
+  draw(); let was = $('#line').clientWidth < 620; addEventListener('resize', () => { const now = $('#line').clientWidth < 620; if (now !== was) { was = now; draw(); } });
+  const rows = [['Short', 2199, 1981, 1052], ['8,000', 2195, 1866], ['16,000', , 1672], ['32,000', 1961, 1704], ['40,417', , , 568], ['64,000', 1902, 1129], ['130,000', 1632]];
+  $('#nums').innerHTML = '<thead><tr><th>Prompt tokens</th>' + S.map(s => `<th>${s.n}</th>`).join('') + '</tr></thead><tbody>' + rows.map(q => '<tr><td>' + q[0] + '</td>' + [1, 2, 3].map(i => `<td>${q[i] ? fmt(q[i]) : ''}</td>`).join('') + '</tr>').join('') + '</tbody>';
+})();

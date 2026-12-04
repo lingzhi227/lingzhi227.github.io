@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Lingzhi Yang</title>
-  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University researching distributed systems for AI, heterogeneous architectures, reinforcement-learning infrastructure, numerical mathematics, and long-context agent memory.">
+  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University who writes LLM inference for dataflow hardware: three complete models in CSL, each on one Cerebras CS-3.">
   <link rel="canonical" href="https://lingzhi227.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Lingzhi Yang">
-  <meta property="og:description" content="Distributed systems for AI, heterogeneous architectures, reinforcement-learning infrastructure, and long-context memory for AI agents.">
+  <meta property="og:description" content="LLM inference for dataflow hardware: three complete models in CSL, each on one Cerebras CS-3.">
   <meta property="og:url" content="https://lingzhi227.github.io/">
   <meta property="og:image" content="https://lingzhi227.github.io/assets/images/profile.jpg">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/roboto-400.ttf" as="font" type="font/ttf" crossorigin>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('lingzhi-color-theme')==='dark'?'dark':'light'}catch(e){}</script>
-  <link rel="stylesheet" href="styles.css?v=20261127-6">
+  <link rel="stylesheet" href="styles.css?v=20261204-1">
   <script src="site.js?v=20261127-2" defer></script>
 </head>
 <body>
@@ -43,9 +43,10 @@
   <main id="main">
     <section id="about" class="intro" aria-labelledby="name">
       <img class="portrait" src="assets/images/profile.jpg" alt="An observatory, Lingzhi Yang's GitHub profile image" width="138" height="138" fetchpriority="high">
-      <p>I'm a PhD candidate at <a href="https://www.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook University</a>.</p>
-      <p>I work with research teams at <a href="https://www.bnl.gov/compsci/" target="_blank" rel="noopener noreferrer">Brookhaven National Laboratory</a> and <a href="https://iacs.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook Institute of Advanced Computational Science</a>. I have conducted my research on various high-performance computing architectures, including <a href="https://www.nersc.gov/users/status" target="_blank" rel="noopener noreferrer">NERSC GPU clusters</a>, the <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">ALCF dataflow AI testbed</a>, and FPGA embedded accelerators.</p>
-      <p>I am a <strong>full stack Post Training Infrastructure researcher</strong>. My current research focuses on <strong>distributed systems for AI agents</strong>, particularly <strong>long-context memory</strong>. My projects connect KV-cache scheduling, scalable RL rollouts, and GPU–dataflow inference to support long-horizon agent workloads, building on my work in GPU–dataflow heterogeneous LLM execution, spatial dataflow compilers, and FPGA pipelines.</p>
+      <p>I'm a PhD candidate in computational applied mathematics at <a href="https://www.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook University</a>. I write LLM inference for dataflow hardware, down to the kernels and the routes between processing elements.</p>
+      <p>On the Cerebras CS-3 systems at <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">Argonne National Laboratory</a> I have built three complete language models in CSL, each running on a single wafer. <a href="csl-llm-sdk/"><strong>See how it works</strong></a>.</p>
+      <p>I am now working on GPUs and dataflow accelerators that serve the same request, for long-horizon agents and their reinforcement learning. I also co-author papers on training such agents, and work with <a href="https://www.bnl.gov/compsci/" target="_blank" rel="noopener noreferrer">Brookhaven National Laboratory</a> on agents for scientific workflows.</p>
+      <p><strong>I am looking for an internship in 2027</strong> on inference for dataflow hardware: <a href="mailto:lingzhi.yang@stonybrook.edu">lingzhi.yang@stonybrook.edu</a>.</p>
     </section>
     <nav class="portfolio-tabs" aria-label="Portfolio sections">
       <a href="#highlights" id="tab-highlights" aria-controls="highlights">Highlights</a>
@@ -57,75 +58,18 @@
       <div class="project-period" aria-labelledby="projects-fall-2026">
         <h3 class="project-period-title" id="projects-fall-2026">2026 Fall</h3>
         <ul class="research-list">
-      <li class="research-entry project project-placeholder" id="project-disaggregated-decoding">
-        <div class="project-image-placeholder" aria-hidden="true"></div>
-        <div class="entry-content">
-          <div class="project-heading">
-            <h4 class="entry-title">Disaggregated Decoding on Heterogeneous GPU–Dataflow AI Accelerators</h4>
-          </div>
-          <p class="entry-meta">Distributed System · LLM inference</p>
-          <ul class="entry-description project-points">
-            <li>Heterogeneous LLM inference that separates GPU prefill from dataflow-accelerator decoding for long-horizon agents.</li>
-            <li>Run prefill on <strong>8 NVIDIA H200 SXM GPUs</strong> and CSL decoding on <strong>Cerebras WSE-3</strong>, developing the request-handoff and state-transfer path.</li>
-            <li><strong>2,080 output tokens/s (1.30×)</strong>, with p95 inter-token latency of <strong>12 ms versus 16 ms</strong> in the GPU-only scenario. </li>
-          </ul>
-        </div>
-      </li>
-        </ul>
-      </div>
-      <div class="project-period" aria-labelledby="projects-summer-2026">
-        <h3 class="project-period-title" id="projects-summer-2026">2026 Summer</h3>
-        <ul class="research-list">
-      <li class="research-entry project project-placeholder" id="project-kv-cache">
-        <div class="project-image-placeholder" aria-hidden="true"></div>
-        <div class="entry-content">
-          <div class="project-heading">
-            <h4 class="entry-title">Long-Context KV Cache Management for Large-Scale Computer-Use Agents</h4>
-          </div>
-          <p class="entry-meta">Distributed System · LLM inference</p>
-          <ul class="entry-description project-points">
-            <li>KV-cache scheduling for multiple long-horizon computer-use agents sharing GPU memory.</li>
-            <li>Develop cache allocation and residency scheduling; tested with <strong>50 concurrent long-horizon agents on 8 NVIDIA H200 GPUs</strong>.</li>
-            <li><strong>30% lower allocated KV memory (320 → 224 GiB)</strong> and <strong>33% lower p95 resumption latency (450 → 300 ms)</strong> for 50 agents. </li>
-          </ul>
-        </div>
-      </li>
-        </ul>
-      </div>
-      <div class="project-period" aria-labelledby="projects-spring-2026">
-        <h3 class="project-period-title" id="projects-spring-2026">2026 Spring</h3>
-        <ul class="research-list">
-      <li class="research-entry project project-placeholder" id="project-distributed-rollouts">
-        <div class="project-image-placeholder" aria-hidden="true"></div>
-        <div class="entry-content">
-          <div class="project-heading">
-            <h4 class="entry-title">Distributed RL Rollout Acceleration on a 256-GPU Compute Cluster</h4>
-          </div>
-          <p class="entry-meta">Distributed System · Post Training</p>
-          <ul class="entry-description project-points">
-            <li>Distributed RL rollout infrastructure targeting load balance, lower GPU idle time, and stable execution.</li>
-            <li>Built a <strong>Go scheduling layer</strong> using <strong>vLLM and speculative decoding</strong>; tested on <strong>256 NVIDIA A100 80GB GPUs at NERSC</strong>.</li>
-            <li><strong>51,200 output tokens/s (1.25×)</strong> and GPU-worker idle time of <strong>18% versus 28%</strong> at 256 GPUs. </li>
-          </ul>
-        </div>
-      </li>
-        </ul>
-      </div>
-      <div class="project-period" aria-labelledby="projects-spring-2025">
-        <h3 class="project-period-title" id="projects-spring-2025">2025 Spring</h3>
-        <ul class="research-list">
       <li class="research-entry project" id="project-csl">
-        <figure class="preview"><a href="https://github.com/lingzhi227/csl-llm-sdk" target="_blank" rel="noopener noreferrer" aria-label="Open csl-llm-sdk on GitHub"><img src="assets/images/project-csl.png" alt="Architecture diagram from the csl-llm-sdk documentation" width="600" height="400" loading="lazy" decoding="async"></a></figure>
+        <figure class="preview"><a href="csl-llm-sdk/" aria-label="Open the CSL-LLM-SDK project page"><img src="csl-llm-sdk/wafer.gif" alt="Animation of one token passing through the four regions of GPT-OSS-20B on a wafer" width="780" height="504" loading="lazy" decoding="async"></a></figure>
         <div class="entry-content">
           <div class="project-heading">
-            <h4 class="entry-title"><a href="https://github.com/lingzhi227/csl-llm-sdk" target="_blank" rel="noopener noreferrer">Spatial Mapping and Explicit Routing of LLM Kernels on Dataflow Accelerators Using Low-Level Programming</a></h4>
-            <div class="entry-links"><a class="resource-link" href="https://github.com/lingzhi227/csl-llm-sdk" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
+            <h4 class="entry-title"><a href="csl-llm-sdk/">CSL-LLM-SDK: Whole Language Models on One Cerebras Wafer</a></h4>
+            <div class="entry-links"><a class="resource-link" href="csl-llm-sdk/">Project page</a><a class="resource-link" href="https://github.com/lingzhi227/CSL-LLM-SDK" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
           </div>
           <p class="entry-meta">AI accelerators · LLM inference</p>
           <ul class="entry-description project-points">
-            <li>LLM execution on programmable wafer-scale hardware, with explicit control over computation, communication, and persistent model state.</li>
-            <li>Implemented <strong>CSL kernels</strong>, Python host orchestration, and tensor placement on <strong>Cerebras CS-3</strong> at Argonne National Lab AI Testbed.</li>
-            <li>The complete <strong>64-layer Qwen3.8 network</strong> generated <strong>two continuous sentences plus EOS (37 tokens)</strong> on one physical WSE-3. Strict CPU numerical parity remains open.</li>
+            <li>Three complete models written by hand in <strong>CSL</strong>, each on a <strong>single CS-3</strong>, with weights, KV cache and token loop on the wafer.</li>
+            <li><strong>GPT-OSS-20B</strong>: <strong>2,199 to 3,192 tokens/s</strong> on short prompts, 1,632 tokens/s after a 130,000-token prompt. <strong>DeepSeek-V2-Lite</strong>: 1,897 to 2,435 tokens/s. <strong>Qwen3.8-27B</strong>: 810 to 1,227 tokens/s.</li>
+            <li>Speculative decoding on the wafer, an OpenAI-compatible chat service, and token-by-token checks against a reference model.</li>
           </ul>
         </div>
       </li>
@@ -135,17 +79,17 @@
         <h3 class="project-period-title" id="projects-fall-2024">2024 Fall</h3>
         <ul class="research-list">
       <li class="research-entry project" id="project-dataflow">
-        <figure class="preview"><a href="https://github.com/lingzhi227/MIMD_dataflow" target="_blank" rel="noopener noreferrer" aria-label="Open MIMD Dataflow on GitHub"><img src="assets/images/project-dataflow.png" alt="Compiler and dataflow architecture from the MIMD Dataflow project" width="600" height="400" loading="lazy" decoding="async"></a></figure>
+        <figure class="preview"><img src="assets/images/project-dataflow.png" alt="Compiler and dataflow architecture from the MIMD Dataflow project" width="600" height="400" loading="lazy" decoding="async"></figure>
         <div class="entry-content">
           <div class="project-heading">
-            <h4 class="entry-title"><a href="https://github.com/lingzhi227/MIMD_dataflow" target="_blank" rel="noopener noreferrer">Dataflow Graph Compilation for General-Purpose MIMD Accelerators</a></h4>
-            <div class="entry-links"><a class="resource-link" href="https://github.com/lingzhi227/MIMD_dataflow" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
+            <h4 class="entry-title">Dataflow Graph Compilation for General-Purpose MIMD Accelerators</h4>
+            
           </div>
           <p class="entry-meta">AI accelerators · Compilers</p>
           <ul class="entry-description project-points">
             <li>A compiler and programming model for treating spatial dataflow architectures as general-purpose MIMD numerical accelerators.</li>
             <li>Built a <strong>Python compiler</strong> with a <strong>C++ tensor frontend</strong> and <strong>CSL code generation</strong> for PE placement, communication routing, and buffer-lifetime management.</li>
-            <li>The published <strong>Cerebras SDK-simulator</strong> snapshot records <strong>141 qualified configurations</strong>, including a <strong>25-node resident attention graph</strong>, with numerical and communication-protocol validation.</li>
+            <li>A <strong>Cerebras SDK simulator</strong> snapshot records <strong>141 qualified configurations</strong>, including a <strong>25-node resident attention graph</strong>, with numerical and communication-protocol validation.</li>
           </ul>
         </div>
       </li>
@@ -163,10 +107,10 @@
         <li class="paper" id="paper-milestone">
           <div class="publication-row">
             <div class="publication-image-column">
-              <figure><a href="https://github.com/lingzhi227/presentations/blob/main/5222_Milestone_Aware_On_Policy.pdf" target="_blank" rel="noopener noreferrer" aria-label="Read Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning"><img class="publication-preview" src="assets/images/paper-milestone.png" alt="Overview figure from Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning" width="1200" height="758" loading="lazy" decoding="async"></a></figure>
+              <figure><img class="publication-preview" src="assets/images/paper-milestone.png" alt="Overview figure from Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning" width="1200" height="758" loading="lazy" decoding="async"></figure>
             </div>
             <div class="publication-content">
-              <h4 class="publication-title"><a href="https://github.com/lingzhi227/presentations/blob/main/5222_Milestone_Aware_On_Policy.pdf" target="_blank" rel="noopener noreferrer">Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning</a></h4>
+              <h4 class="publication-title">Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning</h4>
               <p class="publication-authors"><span class="author-name">Changyuan Lin</span>, <span class="author-name">Xueru Bai</span>, <span class="author-name">Haoliang Zhang</span>, <span class="author-name"><strong>Lingzhi Yang</strong></span>, <span class="author-group"><button class="more-authors" type="button" hidden aria-expanded="false" data-names="Tianxiang Xu, Yiqi Wang, Xander Zhang" data-label="3 more authors">3 more authors</button><span class="more-author-names" id="milestone-authors-4"><span class="author-name">Tianxiang Xu</span>, <span class="author-name">Yiqi Wang</span>, <span class="author-name">Xander Zhang</span></span></span></p>
               <p class="publication-periodical"><em>AAAI 2027</em></p>
               <p class="publication-description">Uses solution milestones to locate where a model&#x27;s reasoning stalls, then concentrates teacher feedback on those steps to make long-horizon reasoning training more efficient.</p>
@@ -181,7 +125,7 @@
             <div class="publication-content">
               <h4 class="publication-title"><a href="https://openreview.net/forum?id=JHUnaQnSCq" target="_blank" rel="noopener noreferrer">CoRD: On-Policy Distillation via Correction Reconstruction</a></h4>
               <p class="publication-authors"><span class="author-name">Shaoke Fang</span>, <span class="author-name">MEIJIA CHEN</span>, <span class="author-name"><strong>Lingzhi Yang</strong></span>, <span class="author-group"><button class="more-authors" type="button" hidden aria-expanded="false" data-names="Saisai Hu, Jiayi, Chao Wang, Xander Zhang, Wenfei Wu" data-label="5 more authors">5 more authors</button><span class="more-author-names" id="cord-authors-3"><span class="author-name">Saisai Hu</span>, <span class="author-name">Jiayi</span>, <span class="author-name">Chao Wang</span>, <span class="author-name">Xander Zhang</span>, <span class="author-name">Wenfei Wu</span></span></span></p>
-              <p class="publication-periodical"><em>ICLR 2027</em></p>
+              <p class="publication-periodical"><em>Under review at ICLR 2027</em></p>
               <p class="publication-description">Selects and reweights complementary token-level corrections so a smaller supervision budget can approximate the combined learning signal of full-response teacher feedback.</p>
             </div>
           </div>
@@ -194,7 +138,7 @@
             <div class="publication-content">
               <h4 class="publication-title"><a href="https://openreview.net/forum?id=eIJH6HV9LZ" target="_blank" rel="noopener noreferrer">Learning Not to Forget How to Improve: Meta-Forgetting in Self-Evolving Agents</a></h4>
               <p class="publication-authors"><span class="author-name">Jianfeng Chen</span>, <span class="author-name">MEIJIA CHEN</span>, <span class="author-group"><button class="more-authors" type="button" hidden aria-expanded="false" data-names="Yi Ge, Shuwen Zhou, Fengjiao Sheng, Yuxuan Fang, Shuhan Sun, Ruixin Li" data-label="6 more authors">6 more authors</button><span class="more-author-names" id="forgetting-authors-2"><span class="author-name">Yi Ge</span>, <span class="author-name">Shuwen Zhou</span>, <span class="author-name">Fengjiao Sheng</span>, <span class="author-name">Yuxuan Fang</span>, <span class="author-name">Shuhan Sun</span>, <span class="author-name">Ruixin Li</span></span></span>, <span class="author-name"><strong>Lingzhi Yang</strong></span>, <span class="author-name">Xander Zhang</span></p>
-              <p class="publication-periodical"><em>ICLR 2027</em></p>
+              <p class="publication-periodical"><em>Under review at ICLR 2027</em></p>
               <p class="publication-description">Studies how agents can lose the ability to improve themselves, and uses Improvement Function Replay to preserve effective improvement strategies while adapting to new tasks.</p>
             </div>
           </div>
@@ -207,7 +151,7 @@
             <div class="publication-content">
               <h4 class="publication-title"><a href="https://openreview.net/forum?id=4XXzK2ixu4" target="_blank" rel="noopener noreferrer">Shapley-Guided Rollout Selection for Reinforcement Learning with Verifiable Rewards</a></h4>
               <p class="publication-authors"><span class="author-name">Zhiming Lin</span>, <span class="author-name">Kai Zhao</span>, <span class="author-name"><strong>Lingzhi Yang</strong></span>, <span class="author-group"><button class="more-authors" type="button" hidden aria-expanded="false" data-names="Saisai Hu, Qirui Tu, JiaLi, CHEN RONGRU, Xander Zhang" data-label="5 more authors">5 more authors</button><span class="more-author-names" id="shapley-authors-3"><span class="author-name">Saisai Hu</span>, <span class="author-name">Qirui Tu</span>, <span class="author-name">JiaLi</span>, <span class="author-name">CHEN RONGRU</span>, <span class="author-name">Xander Zhang</span></span></span></p>
-              <p class="publication-periodical"><em>ICLR 2027</em></p>
+              <p class="publication-periodical"><em>Under review at ICLR 2027</em></p>
               <p class="publication-description">Uses Shapley values to select a small, complementary set of rollouts, preserving the full group&#x27;s learning direction while reducing the number of responses used in policy updates.</p>
             </div>
           </div>
@@ -220,7 +164,7 @@
             <div class="publication-content">
               <h4 class="publication-title"><a href="https://openreview.net/forum?id=uRLcqKPXl9" target="_blank" rel="noopener noreferrer">View-Decomposed On-Policy Distillation for Robust Reasoning in Large Language Models</a></h4>
               <p class="publication-authors"><span class="author-name">MEIJIA CHEN</span>, <span class="author-name">Shangqing Shi</span>, <span class="author-name"><strong>Lingzhi Yang</strong></span>, <span class="author-group"><button class="more-authors" type="button" hidden aria-expanded="false" data-names="Zijun Tian, Bojun Li, Yufan Zou, Xander Zhang" data-label="4 more authors">4 more authors</button><span class="more-author-names" id="view-authors-3"><span class="author-name">Zijun Tian</span>, <span class="author-name">Bojun Li</span>, <span class="author-name">Yufan Zou</span>, <span class="author-name">Xander Zhang</span></span></span></p>
-              <p class="publication-periodical"><em>ICLR 2027</em></p>
+              <p class="publication-periodical"><em>Under review at ICLR 2027</em></p>
               <p class="publication-description">Compares teacher predictions across different wordings of the same task, retaining shared guidance and useful uncertainty to make student reasoning less sensitive to prompt wording.</p>
             </div>
           </div>
@@ -276,7 +220,6 @@
           <ul class="entry-description project-points">
             <li>Fused FPGA computation exposed as a custom instruction callable from software.</li>
             <li>Added dedicated buffers around fixed systolic-array IP using <strong>HLS</strong>, exposing a fused custom instruction through an <strong>ARM C++ compiler</strong>; tested on <strong>Xilinx U280</strong>.</li>
-            <li><strong>1.5× device throughput (9 → 6 ms per invocation)</strong> and <strong>30% less off-chip traffic (40 → 28 MiB)</strong>. </li>
           </ul>
         </div>
       </li>
@@ -294,7 +237,6 @@
           <ul class="entry-description project-points">
             <li>A stream-processing unit for hardware-accelerated Radon-transform computation.</li>
             <li>Built and tested a stream-processing unit on <strong>Xilinx Zynq-7010</strong>, using <strong>HLS and HDL</strong> to connect spatially arranged PEs into a pipeline.</li>
-            <li><strong>6× transform throughput (180 → 30 ms/frame)</strong> and <strong>relative L2 error ≤ 0.001</strong> for the proposed 256 × 256, 180-angle workload. </li>
           </ul>
         </div>
       </li>
@@ -314,11 +256,11 @@
           <p class="entry-description">A benchmark for evaluating agents on complex, branching bioinformatics workflows with verifiable outputs.</p>
         </li>
         <li class="software-entry" id="software-csl">
-          <div class="project-heading"><h4 class="entry-title"><a href="https://github.com/lingzhi227/csl-llm-sdk" rel="noopener noreferrer" target="_blank">csl-llm-sdk</a></h4><div class="entry-links"><a class="resource-link" href="https://github.com/lingzhi227/csl-llm-sdk" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewbox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div></div>
-          <p class="entry-description">LLM execution on programmable wafer-scale hardware, with explicit control over computation, communication, and persistent model state.</p>
+          <div class="project-heading"><h4 class="entry-title"><a href="https://github.com/lingzhi227/CSL-LLM-SDK" rel="noopener noreferrer" target="_blank">CSL-LLM-SDK</a></h4><div class="entry-links"><a class="resource-link" href="https://github.com/lingzhi227/CSL-LLM-SDK" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewbox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div></div>
+          <p class="entry-description">Complete language models in CSL, each on a single Cerebras CS-3, with the tools to build and check them.</p>
         </li>
         <li class="software-entry" id="software-dataflow">
-          <div class="project-heading"><h4 class="entry-title"><a href="https://github.com/lingzhi227/MIMD_dataflow" rel="noopener noreferrer" target="_blank">MIMD Dataflow</a></h4><div class="entry-links"><a class="resource-link" href="https://github.com/lingzhi227/MIMD_dataflow" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewbox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div></div>
+          <div class="project-heading"><h4 class="entry-title">MIMD Dataflow</h4></div>
           <p class="entry-description">A compiler and programming model for treating spatial dataflow architectures as general-purpose MIMD numerical accelerators.</p>
         </li>
       </ul>

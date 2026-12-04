@@ -117,7 +117,6 @@ h2{font-size:28px;font-weight:500;line-height:1.3;letter-spacing:-.45px;margin-b
 @media(max-width:450px){.bibliography>li{margin-bottom:34px}}
 @media print{.paper{break-inside:avoid}.more-authors{display:none}.more-author-names[hidden]{display:inline}}
 
-.expected-note{display:inline-block;font-size:13px;white-space:nowrap;margin-left:3px;border-bottom:1px dotted currentColor}
 
 .portfolio-tabs{display:flex;gap:32px;align-items:baseline;margin:46px 0 26px}
 .portfolio-tabs a{color:var(--muted);font-size:28px;font-weight:400;line-height:1.3;letter-spacing:-.45px;text-decoration:none}

@@ -4,7 +4,15 @@ A static academic homepage for **https://lingzhi227.github.io/**.
 
 ## Content
 
-The introduction is followed by three switchable sections: Highlights, Research, and Software. Highlights contains five selected systems projects. Research contains five papers, followed by BioWorkflow-Gym, BioWorkflow-Bench, and both FPGA projects. Software lists the four existing repositories. All content is in `index.html`; visual styles are in `styles.css`. `site.js` handles theme selection, accessible tabs, fragment navigation, and author expansion. Without JavaScript, all three sections remain visible. There is no contact-links footer.
+The introduction is followed by three switchable sections: Highlights, Research, and Software. Highlights contains the selected systems projects, with measured results only. Research contains five papers, followed by BioWorkflow-Gym, BioWorkflow-Bench, and both FPGA projects. Software lists the four existing repositories. All content is in `index.html`; visual styles are in `styles.css`. `site.js` handles theme selection, accessible tabs, fragment navigation, and author expansion. Without JavaScript, all three sections remain visible. There is no contact-links footer.
+
+## Project page
+
+`csl-llm-sdk/` is the page of CSL-LLM-SDK: `wafer.js` draws the animation, `page.js` the replay and the chart, and the numbers come from the repository's `results.md` files and the DeepSeek-V2-Lite runs. To render the GIF again, from `csl-llm-sdk/`:
+
+```sh
+node tools/make_gif.js 780 | ffmpeg -y -f rawvideo -pix_fmt rgb24 -s 780x504 -r 20 -i - -vf "split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none" wafer.gif
+```
 
 ## Preview
 
