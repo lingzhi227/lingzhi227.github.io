@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a pass means · MIMD Dataflow</title>
+<meta name="description" content="&quot;It compiles&quot; says little, and &quot;the output looks right&quot; does not say much more. A program counts as passed here only after all of the following, for one exact size, precision and number of processors.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/what-a-pass-means/">
+<meta property="og:title" content="What a pass means · MIMD Dataflow"><meta property="og:description" content="&quot;It compiles&quot; says little, and &quot;the output looks right&quot; does not say much more. A program counts as passed here only after all of the following, for one exact size, precision and number of processors."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/" aria-current=page>What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="what-a-pass-means">What a pass means</h1>
+<p>"It compiles" says little, and "the output looks right" does not say much more. A program counts as passed here only after all of the following, for one exact size, precision and number of processors.</p>
+<h2 id="six-levels">Six levels<a class="anchor" href="#six-levels" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What has been shown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The source exists</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The C++ runs correctly on a normal computer, and CSL was written</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The Cerebras compiler accepts the CSL</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>The program runs in the simulator and all its checks pass</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>A real model with real weights gives the right answer</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A complete application runs on a real wafer</td>
+</tr>
+</tbody>
+</table></div>
+<p>141 programs have reached level 4. None of them has reached level 5 or 6. The count says how many combinations work, not how many applications.</p>
+<h2 id="three-results-and-a-fourth">Three results and a fourth<a class="anchor" href="#three-results-and-a-fourth" aria-label="Link to this section">#</a></h2>
+<p>For the same inputs there are three calculations:</p>
+<ol>
+<li><strong>The C++</strong> on your computer.</li>
+<li><strong>The processors</strong> in the simulator.</li>
+<li><strong>A reference in double precision</strong>, written separately from the compiler.</li>
+</ol>
+<p>The results of 1 and 2 are compared with 3, within a limit that was set before the run. In half precision there is a fourth one: a model of the arithmetic of the chip that follows the planned order of the sum. The processors have to match it <strong>bit for bit</strong>.</p>
+<p>Both kinds are needed. Exact agreement with a model finds errors in the program. The comparison with the reference finds errors in the idea, such as a sum that loses its digits. See <a href="../precision/">Precision and error</a>.</p>
+<h2 id="several-times-in-a-row">Several times in a row<a class="anchor" href="#several-times-in-a-row" aria-label="Link to this section">#</a></h2>
+<p>A program is called four to eight times without loading it again, with different inputs: random numbers, zeros after a large matrix, inputs that mark their position, values that hit the edge of rounding. Two of the worst errors of this project appeared in the second call. Once more: <a href="../finding-a-wrong-value/">Finding a wrong value</a>.</p>
+<h2 id="looking-inside">Looking inside<a class="anchor" href="#looking-inside" aria-label="Link to this section">#</a></h2>
+<p>Where the memory allows it, each processor also keeps its tile after every round. For the attention program on 64 processors, that is 1,661,952 recorded numbers over six calls. If the last digit of one number in round 3 is wrong, the check names the processor and the round.</p>
+<h2 id="checking-the-checks">Checking the checks<a class="anchor" href="#checking-the-checks" aria-label="Link to this section">#</a></h2>
+<p>A test that always says yes is worse than none. So the recorded results are damaged on purpose: one bit in a tile, a block of the wrong round, a missing message, an old result instead of a new one. The check has to refuse every damaged copy. For the attention program there are 78 of them, for the decoding step 107.</p>
+<h2 id="what-is-written-down">What is written down<a class="anchor" href="#what-is-written-down" aria-label="Link to this section">#</a></h2>
+<p>Each program has a contract, a page that says what is computed, for which inputs, with which limits, and what was seen. Failed runs stay there, with their inputs. A later success does not erase them.</p>
+<p>Cycles come from the simulator. They are the longest time that a single processor was busy, without the transfers from and to the host. They are good for comparing two versions of a program. They are not the speed of a real machine.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../order-of-events/"><small>Previous</small>Order of events</a><a class="next" href="../finding-a-wrong-value/"><small>Next</small>Finding a wrong value</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#six-levels">Six levels</a></li><li class="l2"><a href="#three-results-and-a-fourth">Three results and a fourth</a></li><li class="l2"><a href="#several-times-in-a-row">Several times in a row</a></li><li class="l2"><a href="#looking-inside">Looking inside</a></li><li class="l2"><a href="#checking-the-checks">Checking the checks</a></li><li class="l2"><a href="#what-is-written-down">What is written down</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

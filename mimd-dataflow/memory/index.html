@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitting into 48 KB · MIMD Dataflow</title>
+<meta name="description" content="A processor has 49,152 bytes. The program, the matrices, the receive buffers and the stack share them. The compiler adds everything up before it writes a program, and refuses a design that is too large.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/memory/">
+<meta property="og:title" content="Fitting into 48 KB · MIMD Dataflow"><meta property="og:description" content="A processor has 49,152 bytes. The program, the matrices, the receive buffers and the stack share them. The compiler adds everything up before it writes a program, and refuses a design that is too large."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/" aria-current=page>Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="fitting-into-48-kb">Fitting into 48 KB</h1>
+<p>A processor has 49,152 bytes. The program, the matrices, the receive buffers and the stack share them. The compiler adds everything up before it writes a program, and refuses a design that is too large.</p>
+<h2 id="where-the-bytes-go">Where the bytes go<a class="anchor" href="#where-the-bytes-go" aria-label="Link to this section">#</a></h2>
+<p>A matrix product in single precision on 4 × 4 processors:</p>
+<figure><svg class="fig" viewBox="0 0 600 220" role="img" aria-label="Memory per processor for a matrix product on 4 by 4 processors: 17.0 KB and 16.2 KB for 64 by 64, 44.0 KB and 40.2 KB for 128 by 128, of 48 KB."><text class="n l" x="0" y="60">64 × 64, broadcast</text><rect class="s1" x="168.0" y="44" width="19.2" height="22" rx="2"><title>3,072 bytes</title></rect><rect class="s2" x="189.2" y="44" width="12.2" height="22" rx="2"><title>2,048 bytes</title></rect><rect class="s3" x="203.4" y="44" width="26.3" height="22" rx="2"><title>4,096 bytes</title></rect><rect class="s0" x="231.8" y="44" width="54.7" height="22" rx="2"><title>8,192 bytes</title></rect><text class="l" x="520" y="60">17.0 KB</text><text class="n l" x="0" y="104">64 × 64, shift</text><rect class="s1" x="168.0" y="88" width="19.2" height="22" rx="2"><title>3,072 bytes</title></rect><rect class="s2" x="189.2" y="88" width="5.1" height="22" rx="2"><title>1,024 bytes</title></rect><rect class="s3" x="196.3" y="88" width="26.3" height="22" rx="2"><title>4,096 bytes</title></rect><rect class="s0" x="224.7" y="88" width="54.7" height="22" rx="2"><title>8,192 bytes</title></rect><text class="l" x="520" y="104">16.2 KB</text><text class="n l" x="0" y="148">128 × 128, broadcast</text><rect class="s1" x="168.0" y="132" width="83.0" height="22" rx="2"><title>12,288 bytes</title></rect><rect class="s2" x="253.0" y="132" width="54.7" height="22" rx="2"><title>8,192 bytes</title></rect><rect class="s3" x="309.7" y="132" width="111.3" height="22" rx="2"><title>16,384 bytes</title></rect><rect class="s0" x="423.0" y="132" width="54.7" height="22" rx="2"><title>8,192 bytes</title></rect><text class="l" x="520" y="148">44.0 KB</text><text class="n l" x="0" y="192">128 × 128, shift</text><rect class="s1" x="168.0" y="176" width="83.0" height="22" rx="2"><title>12,288 bytes</title></rect><rect class="s2" x="253.0" y="176" width="26.3" height="22" rx="2"><title>4,096 bytes</title></rect><rect class="s3" x="281.3" y="176" width="111.3" height="22" rx="2"><title>16,384 bytes</title></rect><rect class="s0" x="394.7" y="176" width="54.7" height="22" rx="2"><title>8,192 bytes</title></rect><text class="l" x="520" y="192">40.2 KB</text><path class="lane" d="M508 30V212"/><text class="n" x="508" y="20">48 KB</text></svg><figcaption><ul class="legend"><li><i style="background:var(--s1)"></i>tiles of A, B and C</li><li><i style="background:var(--s2)"></i>blocks on the way</li><li><i style="background:var(--s3)"></i>recorded steps for the check</li><li><i style="background:var(--muted);opacity:.45"></i>code, stack and transfers</li></ul></figcaption></figure>
+
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bytes per processor</th>
+<th style="text-align: right;">64 × 64, broadcast</th>
+<th style="text-align: right;">64 × 64, shift</th>
+<th style="text-align: right;">128 × 128, broadcast</th>
+<th style="text-align: right;">128 × 128, shift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tiles of A, B and C</td>
+<td style="text-align: right;">3,072</td>
+<td style="text-align: right;">3,072</td>
+<td style="text-align: right;">12,288</td>
+<td style="text-align: right;">12,288</td>
+</tr>
+<tr>
+<td>Blocks on the way</td>
+<td style="text-align: right;">2,048</td>
+<td style="text-align: right;">1,024</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: right;">4,096</td>
+</tr>
+<tr>
+<td>Recorded steps</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;">16,384</td>
+</tr>
+<tr>
+<td>Time stamps and counters</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">176</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">176</td>
+</tr>
+<tr>
+<td>Reserved for code, stack, transfers</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: right;">8,192</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>17,456</strong></td>
+<td style="text-align: right;"><strong>16,560</strong></td>
+<td style="text-align: right;"><strong>45,104</strong></td>
+<td style="text-align: right;"><strong>41,136</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Twice the size of the matrix is four times the memory. The next step, 192 × 192 on the same sixteen processors, is refused.</p>
+<p>The third row may surprise you. While a design is being tested, each processor keeps a copy of its sum after every round, so that the check can say <em>which</em> round went wrong. For larger programs you can leave the copies out. The final result is then still checked, and the report says that the steps in between were not seen.</p>
+<h2 id="what-to-do-when-it-does-not-fit">What to do when it does not fit<a class="anchor" href="#what-to-do-when-it-does-not-fit" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Use more processors.</strong> 8 × 8 instead of 4 × 4 leaves a quarter of the matrix for each of them.</li>
+<li><strong>Change the movement.</strong> Shifting needs one spare block, broadcasting two.</li>
+<li><strong>Use half precision</strong> where the result allows it. See <a href="../precision/">Precision and error</a>.</li>
+<li><strong>Record less.</strong> Counters instead of copies.</li>
+</ul>
+<h2 id="memory-in-a-chain">Memory in a chain<a class="anchor" href="#memory-in-a-chain" aria-label="Link to this section">#</a></h2>
+<p>In a chain of operators the question is not how much memory each step needs, but which memory is free at which moment. For every step the compiler notes which arrays are read, written, or no longer needed. Two arrays may share the same place only if their lifetimes do not overlap.</p>
+<p>The graph with attention and feed-forward network, 35 steps, shows why. Its plan has 23 phases. Placed one after the other, its arrays do not fit into 64 processors. On 256 processors and with shared places, the largest processor program has 42,064 bytes after linking.</p>
+<div class="admonition note">
+<p class="admonition-title">Two numbers, not one</p>
+<p>The plan is an estimate made before compiling. After compiling, the linked program is measured again. Neither number includes the depth of the stack at run time, so some space always stays free.</p>
+</div></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../precision/"><small>Previous</small>Precision and error</a><a class="next" href="../from-cpp-to-csl/"><small>Next</small>From C++ to CSL</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#where-the-bytes-go">Where the bytes go</a></li><li class="l2"><a href="#what-to-do-when-it-does-not-fit">What to do when it does not fit</a></li><li class="l2"><a href="#memory-in-a-chain">Memory in a chain</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

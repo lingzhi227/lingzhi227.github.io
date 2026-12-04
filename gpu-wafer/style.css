@@ -1,0 +1,7 @@
+.way{list-style:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding:0;margin:18px 0 0;max-width:none}.way li{border-top:3px solid var(--line);padding-top:11px;margin:0;color:var(--muted)}.way li.on{border-color:#ffa020}.way b{display:block;color:var(--text);font-size:18px;line-height:1.35}.way span{font-variant-numeric:tabular-nums}
+.stage{padding:0}.stage canvas{display:block;width:100%;aspect-ratio:5/2}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.pick button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}.pick #play{margin-left:auto;min-width:74px}
+.talk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:30px;margin-top:30px}.talk h3{display:flex;justify-content:space-between;gap:12px}.talk h3 span{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}.talk p{margin:6px 0 12px}.talk .small{color:var(--muted);font-size:15px;line-height:1.5}.talk pre{height:300px}.think{color:var(--muted)}mark{background:#ffd089;color:#111;border-radius:3px;padding:0 3px}
+#same{color:#1b7f4b;font-weight:500}:root[data-theme=dark] #same{color:#6fd39c}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right}
+@media(max-width:720px){.way{grid-template-columns:1fr;gap:12px}.talk{grid-template-columns:1fr;gap:14px}.talk pre{height:260px}}

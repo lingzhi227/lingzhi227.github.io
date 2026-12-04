@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thinking in space · MIMD Dataflow</title>
+<meta name="description" content="A CPU asks when something is computed. A spatial chip also asks where . Every number has an owner, and a computation happens where its numbers meet.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/thinking-in-space/">
+<meta property="og:title" content="Thinking in space · MIMD Dataflow"><meta property="og:description" content="A CPU asks when something is computed. A spatial chip also asks where . Every number has an owner, and a computation happens where its numbers meet."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/" aria-current=page>Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="thinking-in-space">Thinking in space</h1>
+<p>A CPU asks <em>when</em> something is computed. A spatial chip also asks <em>where</em>. Every number has an owner, and a computation happens where its numbers meet.</p>
+<h2 id="the-chip-in-four-facts">The chip in four facts<a class="anchor" href="#the-chip-in-four-facts" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>It is a grid of small processors. Each one runs its own program.</li>
+<li>Each has 48 KB of memory for code and data. There is no shared memory and no cache.</li>
+<li>A processor sends data to its neighbours, and routers pass it on in the same direction without disturbing the processors in between.</li>
+<li>A program is a set of small tasks. A task starts when the data it waits for has arrived.</li>
+</ul>
+<p>Computer architects call this MIMD, <em>multiple instruction streams, multiple data streams</em>: everybody may do something different at the same time.</p>
+<h2 id="cut-the-matrices-give-every-piece-an-owner">Cut the matrices, give every piece an owner<a class="anchor" href="#cut-the-matrices-give-every-piece-an-owner" aria-label="Link to this section">#</a></h2>
+<p><code>rows=4 cols=4</code> cuts each 64 × 64 matrix into sixteen tiles of 16 × 16 numbers. The tile in row 2, column 3 belongs to the processor in row 2, column 3.</p>
+<figure><svg class="fig" viewBox="0 0 600 412" role="img" aria-label="Matrices A and B are cut into sixteen tiles. The processor in column 3 and row 2 keeps the matching tile of A and of B and computes the same tile of C."><text class="b" x="90" y="22">A, 64 × 64</text><rect class="cell" x="10" y="34" width="38" height="38" rx="3"/><rect class="cell" x="50" y="34" width="38" height="38" rx="3"/><rect class="cell" x="90" y="34" width="38" height="38" rx="3"/><rect class="cell" x="130" y="34" width="38" height="38" rx="3"/><rect class="cell" x="10" y="74" width="38" height="38" rx="3"/><rect class="cell" x="50" y="74" width="38" height="38" rx="3"/><rect class="hla" x="90" y="74" width="38" height="38" rx="3"/><rect class="cell" x="130" y="74" width="38" height="38" rx="3"/><rect class="cell" x="10" y="114" width="38" height="38" rx="3"/><rect class="cell" x="50" y="114" width="38" height="38" rx="3"/><rect class="cell" x="90" y="114" width="38" height="38" rx="3"/><rect class="cell" x="130" y="114" width="38" height="38" rx="3"/><rect class="cell" x="10" y="154" width="38" height="38" rx="3"/><rect class="cell" x="50" y="154" width="38" height="38" rx="3"/><rect class="cell" x="90" y="154" width="38" height="38" rx="3"/><rect class="cell" x="130" y="154" width="38" height="38" rx="3"/><text class="b" x="90" y="232">B, 64 × 64</text><rect class="cell" x="10" y="244" width="38" height="38" rx="3"/><rect class="cell" x="50" y="244" width="38" height="38" rx="3"/><rect class="cell" x="90" y="244" width="38" height="38" rx="3"/><rect class="cell" x="130" y="244" width="38" height="38" rx="3"/><rect class="cell" x="10" y="284" width="38" height="38" rx="3"/><rect class="cell" x="50" y="284" width="38" height="38" rx="3"/><rect class="hlb" x="90" y="284" width="38" height="38" rx="3"/><rect class="cell" x="130" y="284" width="38" height="38" rx="3"/><rect class="cell" x="10" y="324" width="38" height="38" rx="3"/><rect class="cell" x="50" y="324" width="38" height="38" rx="3"/><rect class="cell" x="90" y="324" width="38" height="38" rx="3"/><rect class="cell" x="130" y="324" width="38" height="38" rx="3"/><rect class="cell" x="10" y="364" width="38" height="38" rx="3"/><rect class="cell" x="50" y="364" width="38" height="38" rx="3"/><rect class="cell" x="90" y="364" width="38" height="38" rx="3"/><rect class="cell" x="130" y="364" width="38" height="38" rx="3"/><text class="b" x="418" y="22">4 × 4 processors</text><rect class="pe" x="270" y="34" width="66" height="66" rx="7"/><rect class="pe" x="346" y="34" width="66" height="66" rx="7"/><rect class="pe" x="422" y="34" width="66" height="66" rx="7"/><rect class="pe" x="498" y="34" width="66" height="66" rx="7"/><rect class="pe" x="270" y="110" width="66" height="66" rx="7"/><rect class="pe" x="346" y="110" width="66" height="66" rx="7"/><rect class="pe on" x="422" y="110" width="66" height="66" rx="7"/><rect class="pe" x="498" y="110" width="66" height="66" rx="7"/><rect class="pe" x="270" y="186" width="66" height="66" rx="7"/><rect class="pe" x="346" y="186" width="66" height="66" rx="7"/><rect class="pe" x="422" y="186" width="66" height="66" rx="7"/><rect class="pe" x="498" y="186" width="66" height="66" rx="7"/><rect class="pe" x="270" y="262" width="66" height="66" rx="7"/><rect class="pe" x="346" y="262" width="66" height="66" rx="7"/><rect class="pe" x="422" y="262" width="66" height="66" rx="7"/><rect class="pe" x="498" y="262" width="66" height="66" rx="7"/><rect class="hla" x="430" y="118" width="24" height="24" rx="3"/><rect class="hlb" x="456" y="118" width="24" height="24" rx="3"/><rect class="hlc" x="430" y="144" width="50" height="24" rx="3"/><path class="arrow a" d="M130 92C200 84 330 100 420 130"/><path class="arrow b" d="M130 300C260 300 440 270 462 180"/></svg><figcaption>Each processor keeps one tile of A, one of B, and the tile of C that it has to compute (dark).</figcaption></figure>
+
+<p>The tile of the result also has an owner, and it never moves. The processor collects its sum in place. This is what <code>reduce=local</code> in the pragma means.</p>
+<p>Now look at what the marked processor needs. Its tile of C is the sum of four products:</p>
+<p class="eq">C<sub>2,3</sub> = A<sub>2,1</sub>B<sub>1,3</sub> + A<sub>2,2</sub>B<sub>2,3</sub> + A<sub>2,3</sub>B<sub>3,3</sub> + A<sub>2,4</sub>B<sub>4,3</sub></p>
+
+<p>It owns one tile of A and one tile of B, and these two do not even belong to the same product. All the rest has to come from other processors in its row and its column. The whole question of a spatial program is in this sentence: <strong>in which order do they come, and who sends them?</strong></p>
+<h2 id="three-questions-for-every-operator">Three questions for every operator<a class="anchor" href="#three-questions-for-every-operator" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>In the pragma</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who owns what?</td>
+<td><code>rows</code>, <code>cols</code>, <code>partition</code>, <code>result</code></td>
+<td><code>partition=tiles</code>, <code>result=replicated_columns</code></td>
+</tr>
+<tr>
+<td>How do the other numbers arrive?</td>
+<td><code>broadcast</code>, <code>exchange</code>, <code>initial_align</code></td>
+<td><code>exchange=two_hop initial_align=forward</code></td>
+</tr>
+<tr>
+<td>Where do the sums meet?</td>
+<td><code>reduce</code></td>
+<td><code>reduce=local</code>, <code>reduce=rows</code>, <code>reduce=max_sum</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A matrix product with a vector answers them differently. Its result is short, so it is better to leave the matrix where it is, send the vector down the columns, and add the partial results along the rows:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="k">auto</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">256</span><span class="p">,</span><span class="mi">256</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"a"</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">256</span><span class="p">,</span><span class="mi">1</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"x"</span><span class="p">);</span>
+<span class="cp">#pragma csl dataflow rows=8 cols=8 broadcast=columns reduce=rows fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span></code></pre></div>
+
+<p>The operator is still <code>matmul</code>. The shapes and the pragma select another algorithm.</p>
+<h2 id="why-not-let-the-compiler-choose">Why not let the compiler choose?<a class="anchor" href="#why-not-let-the-compiler-choose" aria-label="Link to this section">#</a></h2>
+<p>Because the best answer depends on things that the program does not say: what comes next, how much memory is left, which precision is enough. An expert often knows. The compiler's job is to make the choice cheap to change and safe to use: it checks that the choice is possible, and plans every route and buffer that follows from it.</p>
+<p>Next: <a href="../moving-data/">Moving the data</a>, where you can watch two answers to the same product.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../coming-from-fpga-hls/"><small>Previous</small>Coming from FPGA HLS</a><a class="next" href="../moving-data/"><small>Next</small>Moving the data</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#the-chip-in-four-facts">The chip in four facts</a></li><li class="l2"><a href="#cut-the-matrices-give-every-piece-an-owner">Cut the matrices, give every piece an owner</a></li><li class="l2"><a href="#three-questions-for-every-operator">Three questions for every operator</a></li><li class="l2"><a href="#why-not-let-the-compiler-choose">Why not let the compiler choose?</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

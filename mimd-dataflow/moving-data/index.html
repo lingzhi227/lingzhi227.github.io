@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving the data · MIMD Dataflow</title>
+<meta name="description" content="A matrix product has one definition and many ways to bring the numbers together. The pragma names one of them. Here are three, two of them running in your browser.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/moving-data/">
+<meta property="og:title" content="Moving the data · MIMD Dataflow"><meta property="og:description" content="A matrix product has one definition and many ways to bring the numbers together. The pragma names one of them. Here are three, two of them running in your browser."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/" aria-current=page>Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="moving-the-data">Moving the data</h1>
+<p>A matrix product has one definition and many ways to bring the numbers together. The pragma names one of them. Here are three, two of them running in your browser.</p>
+<h2 id="broadcast-and-shift-side-by-side">Broadcast and shift, side by side<a class="anchor" href="#broadcast-and-shift-side-by-side" aria-label="Link to this section">#</a></h2>
+<div class="pair"><div><h3>Broadcast</h3><canvas class="live" data-mode="broadcast" role="img" aria-label="One column and one row send their blocks to everybody in each round"></canvas><p>One column sends its blocks of A along the rows. One row sends its blocks of B down the columns. Everybody multiplies the same pair of block numbers.</p></div><div><h3>Shift</h3><canvas class="live" data-mode="shift" role="img" aria-label="Every processor passes its blocks to the left and up in each round"></canvas><p>Every processor passes A to the left and B up. Everybody multiplies a different pair, and after four rounds everybody has seen all of them.</p></div></div>
+
+<p>Both are real calculations: 64 × 64 matrices, cut into tiles for 4 × 4 processors. The four small dots in each tile show which of the four products are already in the sum.</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="c1">// Broadcast, known as SUMMA</span>
+<span class="cp">#pragma csl dataflow rows=4 cols=4 broadcast=rows_columns reduce=local fp=relaxed compute=vector</span>
+
+<span class="c1">// Shift, known as Cannon's algorithm</span>
+<span class="cp">#pragma csl dataflow rows=4 cols=4 exchange=cyclic initial_align=host reduce=local fp=relaxed compute=vector</span></code></pre></div>
+
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Broadcast</th>
+<th>Shift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In each round</td>
+<td>One column and one row send to everybody</td>
+<td>Every processor sends both blocks to a neighbour</td>
+</tr>
+<tr>
+<td>Before round 1</td>
+<td>Nothing to prepare</td>
+<td>The host places the blocks along diagonals</td>
+</tr>
+<tr>
+<td>Extra memory per processor</td>
+<td>2,048 bytes: one block of A and one of B</td>
+<td>1,024 bytes: one block that takes turns</td>
+</tr>
+<tr>
+<td>Who uses a connection</td>
+<td>One sender at a time, over the whole row or column</td>
+<td>Everybody at once, over one hop</td>
+</tr>
+<tr>
+<td>Why messages do not collide</td>
+<td>A round starts only after both broadcasts and the product are finished</td>
+<td>Even processors send first and odd ones receive first</td>
+</tr>
+<tr>
+<td>Shapes today</td>
+<td>M × K times K × N, on 2 × 2 to 8 × 8 processors</td>
+<td>Square matrices on 4 × 4 or 8 × 8 processors</td>
+</tr>
+<tr>
+<td>Order of the sum</td>
+<td>Blocks 1, 2, 3, 4 everywhere</td>
+<td>Starts at a different block in each processor</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row is why both pragmas say <code>fp=relaxed</code>. Floating-point sums depend on the order, so the two programs differ in the last digits. <a href="../precision/">Precision and error</a> says how much is accepted.</p>
+<h2 id="two-steps-at-a-time">Two steps at a time<a class="anchor" href="#two-steps-at-a-time" aria-label="Link to this section">#</a></h2>
+<p>Shifting has one ugly spot. The block at the left end has to go back to the right end, across the whole row. The third way removes this long trip. It comes from <a href="https://www.usenix.org/conference/osdi25/presentation/he">WaferLLM</a> and folds the ring, so that nobody sends further than two processors:</p>
+<figure><svg class="fig" viewBox="0 0 600 180" role="img" aria-label="Eight processors in a line form a ring 0, 2, 4, 6, 7, 5, 3, 1. No message travels further than two processors."><path class="arrow a" d="M50 70Q121.0 8 192 70"/><path class="arrow a" d="M192 70Q263.0 8 334 70"/><path class="arrow a" d="M334 70Q405.0 8 476 70"/><path class="arrow n" d="M496.3 90H524.6"/><path class="arrow b" d="M547 110Q476.0 172 405 110"/><path class="arrow b" d="M405 110Q334.0 172 263 110"/><path class="arrow b" d="M263 110Q192.0 172 121 110"/><path class="arrow n" d="M100.7 90H72.4"/><rect class="pe" x="31" y="71" width="38" height="38" rx="7"/><text class="" x="50" y="96">0</text><rect class="pe" x="102" y="71" width="38" height="38" rx="7"/><text class="" x="121" y="96">1</text><rect class="pe" x="173" y="71" width="38" height="38" rx="7"/><text class="" x="192" y="96">2</text><rect class="pe" x="244" y="71" width="38" height="38" rx="7"/><text class="" x="263" y="96">3</text><rect class="pe" x="315" y="71" width="38" height="38" rx="7"/><text class="" x="334" y="96">4</text><rect class="pe" x="386" y="71" width="38" height="38" rx="7"/><text class="" x="405" y="96">5</text><rect class="pe" x="457" y="71" width="38" height="38" rx="7"/><text class="" x="476" y="96">6</text><rect class="pe" x="528" y="71" width="38" height="38" rx="7"/><text class="" x="547" y="96">7</text></svg><figcaption>Eight processors form the ring 0, 2, 4, 6, 7, 5, 3, 1.</figcaption></figure>
+
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="k">auto</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">256</span><span class="p">,</span><span class="mi">256</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"a"</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">256</span><span class="p">,</span><span class="mi">256</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"b"</span><span class="p">);</span>
+<span class="cp">#pragma csl dataflow rows=8 cols=8 exchange=two_hop initial_align=bidirectional reduce=local overlap=double_buffer fp=relaxed compute=dsr</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span></code></pre></div>
+
+<p><code>overlap=double_buffer</code> adds the second idea. While a processor multiplies with one block, the next one already arrives in a second buffer. When both the product and the transfer are finished, the buffers change roles.</p>
+<p><code>initial_align</code> says who puts the blocks into their starting places. The host can do it. The processors can do it themselves, which is needed when the matrix is the result of an earlier step and the host has never seen it.</p>
+<h2 id="when-the-result-is-short">When the result is short<a class="anchor" href="#when-the-result-is-short" aria-label="Link to this section">#</a></h2>
+<p>For a matrix times a vector, the matrix should not move at all. The vector goes down the columns and the partial results are added along the rows:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=8 cols=8 broadcast=columns reduce=rows fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span></code></pre></div>
+
+<p>Adding along a row of eight processors one after the other takes seven steps. With <code>reduce=grouped_two_tree groups=4</code> the processors first add inside small groups and then between the groups, at the same time in several places.</p>
+<h2 id="how-to-choose">How to choose<a class="anchor" href="#how-to-choose" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>The matrices are used once and come from the host:</strong> broadcast. It needs no preparation and takes rectangular shapes.</li>
+<li><strong>Memory is short and the matrices are square:</strong> shift.</li>
+<li><strong>Half precision, large meshes, or the matrix comes from an earlier step:</strong> two steps at a time.</li>
+<li><strong>One factor is a vector or a short batch:</strong> leave the matrix in place and reduce.</li>
+</ul>
+<p>The compiler will not choose for you. It checks your choice against the shapes, the types and the memory, and tells you what does not fit.</p>
+<script src="../grid.js"></script>
+<script>document.querySelectorAll('canvas.live').forEach(c=>{const g=MIMD.grid(c,{});g.set(c.dataset.mode);if(matchMedia('(prefers-reduced-motion: reduce)').matches)g.finish();else new IntersectionObserver(([e])=>{e.isIntersecting?g.play():g.pause()},{threshold:.2}).observe(c)})</script></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../thinking-in-space/"><small>Previous</small>Thinking in space</a><a class="next" href="../chaining/"><small>Next</small>Chaining operators</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#broadcast-and-shift-side-by-side">Broadcast and shift, side by side</a></li><li class="l2"><a href="#two-steps-at-a-time">Two steps at a time</a></li><li class="l2"><a href="#when-the-result-is-short">When the result is short</a></li><li class="l2"><a href="#how-to-choose">How to choose</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

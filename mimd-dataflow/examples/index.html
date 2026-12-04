@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples that pass · MIMD Dataflow</title>
+<meta name="description" content="141 programs have passed all their checks in the simulator of the Cerebras SDK. Each is one algorithm with one size, one precision and one number of processors. This page lists the largest of each kind.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/examples/">
+<meta property="og:title" content="Examples that pass · MIMD Dataflow"><meta property="og:description" content="141 programs have passed all their checks in the simulator of the Cerebras SDK. Each is one algorithm with one size, one precision and one number of processors. This page lists the largest of each kind."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/" aria-current=page>Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="examples-that-pass">Examples that pass</h1>
+<p>141 programs have passed all their checks in the simulator of the Cerebras SDK. Each is one algorithm with one size, one precision and one number of processors. This page lists the largest of each kind.</p>
+<h2 id="matrix-products">Matrix products<a class="anchor" href="#matrix-products" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Size</th>
+<th>Processors</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Broadcast (SUMMA)</td>
+<td>128 × 256 times 256 × 128</td>
+<td>8 × 8</td>
+<td>single</td>
+</tr>
+<tr>
+<td>Shift (Cannon)</td>
+<td>128 × 128</td>
+<td>8 × 8</td>
+<td>single</td>
+</tr>
+<tr>
+<td>Two steps at a time</td>
+<td>256 × 256</td>
+<td>8 × 8</td>
+<td>half</td>
+</tr>
+<tr>
+<td>Matrix times vector</td>
+<td>256 × 256</td>
+<td>8 × 8</td>
+<td>single</td>
+</tr>
+<tr>
+<td>Vector times matrix, sums in groups</td>
+<td>512 × 512</td>
+<td>8 × 8</td>
+<td>half</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="factorizations-solvers-sparse-matrices">Factorizations, solvers, sparse matrices<a class="anchor" href="#factorizations-solvers-sparse-matrices" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Size</th>
+<th>Processors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cholesky, LU and QR</td>
+<td>128 × 128</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Sparse matrix times vector</td>
+<td>4,096 × 4,096, 32,768 entries</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Scalar product and norm</td>
+<td>131,071 numbers</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Conjugate gradients, with and without preconditioner, BiCGStab, power iteration</td>
+<td>512 unknowns, 4,608 entries</td>
+<td>4 × 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>All of these are in single precision. The solvers run completely on the chip: the host starts them once and reads the solution.</p>
+<h2 id="transforms-and-grids">Transforms and grids<a class="anchor" href="#transforms-and-grids" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Size</th>
+<th>Processors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fourier transform in three dimensions</td>
+<td>64 × 64 × 64 complex numbers</td>
+<td>16 × 16</td>
+</tr>
+<tr>
+<td>Seven-point stencil</td>
+<td>8 × 8 × 128 cells, 16 steps</td>
+<td>8 × 8</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="parts-of-language-models">Parts of language models<a class="anchor" href="#parts-of-language-models" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Size</th>
+<th>Processors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RMS normalization</td>
+<td>128 × 2,048</td>
+<td>8 × 16</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>128 × 1,024</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Gated activation, rotation of pairs</td>
+<td>128 × 1,024</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>128 tokens × 256 features</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Gated feed-forward network</td>
+<td>128 × 128 → 512 → 128</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>Attention, output projection, residual, normalization, feed-forward</td>
+<td>128 tokens × 64 features → 256</td>
+<td>8 × 8</td>
+</tr>
+<tr>
+<td>One decoding step: Q, K, V, rotation, attention over a cache, output, residual</td>
+<td>3 sequences, 256 features, 512 cached positions</td>
+<td>8 × 8</td>
+</tr>
+</tbody>
+</table></div>
+<p>These use half precision, with single precision where the sums need it. Attention has one head and no mask. The cache is given and is not extended.</p>
+<h2 id="compared-with-the-kernels-they-come-from">Compared with the kernels they come from<a class="anchor" href="#compared-with-the-kernels-they-come-from" aria-label="Link to this section">#</a></h2>
+<p>A generated program should not be slower than the program it is based on. For some of them the original kernel was run in the same simulator, with the same inputs and on the same number of processors. Where the original had an error or could not be called twice, it got the same repair. The outputs of both are equal bit for bit.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th style="text-align: right;">Original</th>
+<th style="text-align: right;">Generated</th>
+<th style="text-align: right;">Difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attention, 64 × 128</td>
+<td style="text-align: right;">27,938</td>
+<td style="text-align: right;">26,938</td>
+<td style="text-align: right;">3.6% fewer</td>
+</tr>
+<tr>
+<td>Attention, 128 × 256</td>
+<td style="text-align: right;">95,370</td>
+<td style="text-align: right;">89,931</td>
+<td style="text-align: right;">5.7% fewer</td>
+</tr>
+<tr>
+<td>Q·Kᵀ, 64 × 128</td>
+<td style="text-align: right;">11,975</td>
+<td style="text-align: right;">12,081</td>
+<td style="text-align: right;">0.9% more</td>
+</tr>
+<tr>
+<td>Probabilities · V, 128 × 256</td>
+<td style="text-align: right;">34,799</td>
+<td style="text-align: right;">35,006</td>
+<td style="text-align: right;">0.6% more</td>
+</tr>
+<tr>
+<td>Matrix product, two steps at a time, 64 × 64</td>
+<td style="text-align: right;">9,684</td>
+<td style="text-align: right;">10,342</td>
+<td style="text-align: right;">6.8% more</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cycles of the processor that was busy longest, without the transfers from and to the host. The generated programs also count their steps and keep their inputs unchanged, which costs a few percent. Attention is faster than its original because its exponentials are computed in one sweep over the vector and not in a scalar loop.</p>
+<h2 id="what-vector-instructions-bring">What vector instructions bring<a class="anchor" href="#what-vector-instructions-bring" aria-label="Link to this section">#</a></h2>
+<p><code>compute=scalar</code> gives the same program with an ordinary loop inside each processor. For the matrix product of 64 × 64 on 4 × 4 processors, shifted, the vector version needs <strong>7.1 times fewer cycles</strong> for the local products.</p>
+<h2 id="what-does-not-pass-yet">What does not pass yet<a class="anchor" href="#what-does-not-pass-yet" aria-label="Link to this section">#</a></h2>
+<p>A graph with 35 steps, the decoding step above with its feed-forward network, on 16 × 16 processors. Its C++ run and the Cerebras compiler are fine. The eight calls in the simulator have not been completed, so it is not counted.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../operators/"><small>Previous</small>Operators</a><a class="next" href="../limits/"><small>Next</small>Limits and credits</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#matrix-products">Matrix products</a></li><li class="l2"><a href="#factorizations-solvers-sparse-matrices">Factorizations, solvers, sparse matrices</a></li><li class="l2"><a href="#transforms-and-grids">Transforms and grids</a></li><li class="l2"><a href="#parts-of-language-models">Parts of language models</a></li><li class="l2"><a href="#compared-with-the-kernels-they-come-from">Compared with the kernels they come from</a></li><li class="l2"><a href="#what-vector-instructions-bring">What vector instructions bring</a></li><li class="l2"><a href="#what-does-not-pass-yet">What does not pass yet</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

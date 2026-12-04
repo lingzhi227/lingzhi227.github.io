@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operators · MIMD Dataflow</title>
+<meta name="description" content="Everything lives in the namespace spatial . Sizes are template arguments, so a wrong shape is an error in C++, before the compiler for the chip even starts.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/operators/">
+<meta property="og:title" content="Operators · MIMD Dataflow"><meta property="og:description" content="Everything lives in the namespace spatial . Sizes are template arguments, so a wrong shape is an error in C++, before the compiler for the chip even starts."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/" aria-current=page>Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="operators">Operators</h1>
+<p>Everything lives in the namespace <code>spatial</code>. Sizes are template arguments, so a wrong shape is an error in C++, before the compiler for the chip even starts.</p>
+<h2 id="tensors">Tensors<a class="anchor" href="#tensors" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tensor&lt;R,C,T&gt;</code></td>
+<td>R × C numbers. <code>T</code> is <code>float</code> (the default, also called <code>scalar</code>) or <code>f16</code></td>
+</tr>
+<tr>
+<td><code>index_tensor&lt;R,C&gt;</code></td>
+<td>Unsigned integers, for the positions in a sparse matrix</td>
+</tr>
+<tr>
+<td><code>input&lt;R,C,T&gt;("name")</code></td>
+<td>A tensor from the host</td>
+</tr>
+<tr>
+<td><code>input&lt;R,C,T&gt;("name", bound)</code></td>
+<td>The same, with the promise that no number is larger than <code>bound</code></td>
+</tr>
+<tr>
+<td><code>index_input&lt;R,C&gt;("name")</code></td>
+<td>Integers from the host</td>
+</tr>
+<tr>
+<td><code>output("name", x)</code></td>
+<td>Sends <code>x</code> to the host. Each name may be used once</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="dense-linear-algebra">Dense linear algebra<a class="anchor" href="#dense-linear-algebra" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Computes</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>matmul(a, b)</code></td>
+<td>A · B</td>
+<td>Matrix or vector. The pragma selects the algorithm</td>
+</tr>
+<tr>
+<td><code>matmul_blocked&lt;f16,scalar&gt;(a, b, n)</code></td>
+<td>A · B</td>
+<td>Blocks of <code>n</code> terms in half precision, their sums in single precision</td>
+</tr>
+<tr>
+<td><code>transpose(a)</code></td>
+<td>Aᵀ</td>
+<td>A view. No data moves</td>
+</tr>
+<tr>
+<td><code>add(a, b)</code></td>
+<td>a + b</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dot(x, y)</code>, <code>nrm2(x)</code></td>
+<td>Scalar product, Euclidean norm</td>
+<td>The norm is scaled first, so very small vectors do not vanish</td>
+</tr>
+<tr>
+<td><code>cholesky(a)</code></td>
+<td>L with L · Lᵀ = A</td>
+<td>Symmetric, positive definite</td>
+</tr>
+<tr>
+<td><code>lu_no_pivot(a)</code></td>
+<td>L and U in one matrix</td>
+<td>Only for matrices whose diagonal dominates each row</td>
+</tr>
+<tr>
+<td><code>qr_r(a)</code></td>
+<td>R of A = Q · R</td>
+<td>Only R. The signs of its rows are not fixed</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sparse-matrices-and-solvers">Sparse matrices and solvers<a class="anchor" href="#sparse-matrices-and-solvers" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Computes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spmv_csc&lt;M,N&gt;(values, rows, offsets, x)</code></td>
+<td>Sparse matrix times vector, matrix stored by columns</td>
+</tr>
+<tr>
+<td><code>cg_csc&lt;N,Max&gt;(...)</code></td>
+<td>Conjugate gradients</td>
+</tr>
+<tr>
+<td><code>pcg_csc&lt;N,Max&gt;(...)</code></td>
+<td>The same with the diagonal as preconditioner</td>
+</tr>
+<tr>
+<td><code>bicgstab_csc&lt;N,Max&gt;(...)</code></td>
+<td>BiCGStab, for matrices that are not symmetric</td>
+</tr>
+<tr>
+<td><code>power_csc&lt;N,Max&gt;(...)</code></td>
+<td>Power iteration</td>
+</tr>
+</tbody>
+</table></div>
+<p>A solver returns more than a vector. It also says why it stopped:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>reason</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Converged. The residual was computed again from b − Ax</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The number of iterations was used up</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The matrix is not positive definite</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The arithmetic broke down</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The running residual looked small, the true one was not</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="language-models">Language models<a class="anchor" href="#language-models" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Computes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rmsnorm(x, gamma, eps)</code></td>
+<td>Each row divided by its root mean square, then scaled</td>
+</tr>
+<tr>
+<td><code>softmax(x, scale)</code></td>
+<td>Softmax of each row of <code>scale · x</code>. The maximum is taken out first</td>
+</tr>
+<tr>
+<td><code>silu(x)</code>, <code>multiply(a, b)</code></td>
+<td>The two halves of a gated activation</td>
+</tr>
+<tr>
+<td><code>rotate_pairs&lt;order&gt;(x, cosine, sine)</code></td>
+<td>Rotation of neighbouring features, as in rotary positions. The angles are inputs</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="fourier-transform">Fourier transform<a class="anchor" href="#fourier-transform" aria-label="Link to this section">#</a></h2>
+<p><code>fft3d&lt;N, direction, norm&gt;(x)</code> transforms a cube of N × N × N complex numbers. N is a power of two. Real and imaginary parts lie next to each other, so the type is <code>tensor&lt;N*N, 2*N&gt;</code>.</p>
+<h2 id="stencils">Stencils<a class="anchor" href="#stencils" aria-label="Link to this section">#</a></h2>
+<p><code>grid_iterate</code> is the one place for a loop of your own. You write the update of one column of cells from its six neighbours and itself, and say how many steps to take:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl vectorize</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">grid_iterate</span><span class="o">&lt;</span><span class="mi">8</span><span class="p">,</span><span class="mi">8</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="mi">16</span><span class="o">&gt;</span><span class="p">(</span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">coeff</span><span class="p">,</span>
+<span class="w">  </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">tensor</span><span class="o">&lt;</span><span class="mi">7</span><span class="p">,</span><span class="mi">128</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">tensor</span><span class="o">&lt;</span><span class="mi">1</span><span class="p">,</span><span class="mi">7</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">spatial</span><span class="o">::</span><span class="n">tensor</span><span class="o">&lt;</span><span class="mi">1</span><span class="p">,</span><span class="mi">128</span><span class="o">&gt;</span><span class="w"> </span><span class="n">out</span><span class="p">{};</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">128</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kt">float</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="mi">768</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">];</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="n">d</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="n">d</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">128</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">];</span>
+<span class="w">      </span><span class="n">out</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+<span class="w">  </span><span class="p">});</span></code></pre></div>
+
+<p>This is a grid of 8 × 8 × 128 cells on 8 × 8 processors for 16 steps. The exchange of the borders with the four neighbours is generated.</p>
+<h2 id="what-is-missing">What is missing<a class="anchor" href="#what-is-missing" aria-label="Link to this section">#</a></h2>
+<p>Strides, uneven tiles, factors in front of a product (the α and β of BLAS), pivoting, masks in attention, and any loop that is not a stencil. Using one of these is an error with a message.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../pragma/"><small>Previous</small>#pragma csl dataflow</a><a class="next" href="../examples/"><small>Next</small>Examples that pass</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#tensors">Tensors</a></li><li class="l2"><a href="#dense-linear-algebra">Dense linear algebra</a></li><li class="l2"><a href="#sparse-matrices-and-solvers">Sparse matrices and solvers</a></li><li class="l2"><a href="#language-models">Language models</a></li><li class="l2"><a href="#fourier-transform">Fourier transform</a></li><li class="l2"><a href="#stencils">Stencils</a></li><li class="l2"><a href="#what-is-missing">What is missing</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

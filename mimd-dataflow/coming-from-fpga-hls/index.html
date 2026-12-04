@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coming from FPGA HLS · MIMD Dataflow</title>
+<meta name="description" content="If you have used Vitis HLS, you already know the way of working: C++ for the mathematics, pragmas for the hardware, a fast run in C++ first and a slow run close to the hardware later. What changes is the thing that comes">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/coming-from-fpga-hls/">
+<meta property="og:title" content="Coming from FPGA HLS · MIMD Dataflow"><meta property="og:description" content="If you have used Vitis HLS, you already know the way of working: C++ for the mathematics, pragmas for the hardware, a fast run in C++ first and a slow run close to the hardware later. What changes is the thing that comes"><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/" aria-current=page>Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="coming-from-fpga-hls">Coming from FPGA HLS</h1>
+<p>If you have used Vitis HLS, you already know the way of working: C++ for the mathematics, pragmas for the hardware, a fast run in C++ first and a slow run close to the hardware later. What changes is the thing that comes out.</p>
+<p>HLS for an FPGA turns C++ into a circuit. MIMD Dataflow turns C++ into <strong>programs</strong>, one for each processor of a chip that already exists. There is no synthesis, no placement of gates and no clock to meet. Instead of lookup tables and block RAM, you spend processors, 48 KB of memory in each of them, and connections between neighbours.</p>
+<h2 id="what-corresponds-to-what">What corresponds to what<a class="anchor" href="#what-corresponds-to-what" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>In Vitis HLS</th>
+<th>Here</th>
+<th>What is different</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top function</td>
+<td><code>void design()</code></td>
+<td>Contains tensors and operators, not free loops</td>
+</tr>
+<tr>
+<td><code>#pragma HLS array_partition</code></td>
+<td><code>rows=4 cols=4</code></td>
+<td>An array is cut over processors. Each piece can only be read by its owner</td>
+</tr>
+<tr>
+<td><code>#pragma HLS unroll</code></td>
+<td>More rows and columns</td>
+<td>Every copy runs its own program and can do something different</td>
+</tr>
+<tr>
+<td><code>#pragma HLS pipeline II=1</code></td>
+<td><code>compute=vector</code>, <code>compute=dsr</code></td>
+<td>One instruction works through a whole vector inside a processor</td>
+</tr>
+<tr>
+<td><code>hls::stream</code>, depth of the FIFO</td>
+<td>Routes and receive buffers</td>
+<td>The compiler plans them for each operator. You do not declare streams</td>
+</tr>
+<tr>
+<td><code>#pragma HLS dataflow</code></td>
+<td><a href="../chaining/">Chained operators</a></td>
+<td>The results stay on the chip. Today one operator follows the other on the same processors; they do not overlap</td>
+</tr>
+<tr>
+<td>C simulation</td>
+<td>Native run</td>
+<td>The same idea</td>
+</tr>
+<tr>
+<td>C/RTL co-simulation</td>
+<td>Run in the SDK simulator</td>
+<td>Compared number by number, often with every intermediate tile</td>
+</tr>
+<tr>
+<td>Deadlock found in co-simulation</td>
+<td><a href="../order-of-events/">Protocol checker</a></td>
+<td>Tries every order of events in a small model, before any run</td>
+</tr>
+<tr>
+<td>Synthesis report: II, latency, LUT, BRAM</td>
+<td><code>schedule.json</code>: rounds, memory per processor, channels</td>
+<td>Cycles are measured in the simulator, not estimated</td>
+</tr>
+<tr>
+<td><code>ap_fixed</code>, <code>half</code></td>
+<td><code>float</code>, <code>spatial::f16</code></td>
+<td><a href="../precision/">Precision</a> of the sums is a separate choice</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-to-keep-in-mind">What to keep in mind<a class="anchor" href="#what-to-keep-in-mind" aria-label="Link to this section">#</a></h2>
+<p><strong>Memory is the first limit.</strong> On an FPGA you often run out of block RAM ports or DSPs. Here you run out of the 48 KB of a processor, which hold code, matrices, receive buffers and everything else.</p>
+<p><strong>Moving costs more thought than computing.</strong> A processor reads its own memory at once. A number that belongs to somebody else has to be sent, and the sender must know when the old value is no longer needed. Most of the pragma is about this.</p>
+<p><strong>The algorithm is in the pragma, not in the loop order.</strong> In HLS you rewrite loops until the tool finds the structure you want. Here you name the structure: broadcast, shift to the neighbour, two steps at a time, reduce along a row. The compiler has a checked plan for each name and refuses combinations that it does not know.</p>
+<p><strong>There is no general C++.</strong> The compiler reads a fixed set of <a href="../operators/">operators</a> and one loop form for stencils. A function that it does not know is an error. It never runs slowly in a corner of the chip without telling you.</p>
+<h2 id="what-feels-the-same">What feels the same<a class="anchor" href="#what-feels-the-same" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="c1">// Vitis HLS</span>
+<span class="cp">#pragma HLS array_partition variable=A cyclic factor=4 dim=2</span>
+<span class="cp">#pragma HLS pipeline II=1</span>
+
+<span class="c1">// MIMD Dataflow</span>
+<span class="cp">#pragma csl dataflow rows=4 cols=4 broadcast=rows_columns reduce=local fp=relaxed compute=vector</span></code></pre></div>
+
+<p>In both you change one line, build again and look at the report. Start with <a href="../first-program/">your first program</a>, then read <a href="../thinking-in-space/">Thinking in space</a>.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../first-program/"><small>Previous</small>Your first program</a><a class="next" href="../thinking-in-space/"><small>Next</small>Thinking in space</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#what-corresponds-to-what">What corresponds to what</a></li><li class="l2"><a href="#what-to-keep-in-mind">What to keep in mind</a></li><li class="l2"><a href="#what-feels-the-same">What feels the same</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

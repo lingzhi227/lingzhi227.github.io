@@ -5,18 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Lingzhi Yang</title>
-  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University who writes LLM inference for dataflow hardware: five complete models in CSL, each on one Cerebras CS-3.">
+  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University who researches heterogeneous computing systems for AI agents: runtimes, toolchains and numerical kernels for GPUs and dataflow accelerators.">
   <link rel="canonical" href="https://lingzhi227.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Lingzhi Yang">
-  <meta property="og:description" content="LLM inference for dataflow hardware: five complete models in CSL, each on one Cerebras CS-3.">
+  <meta property="og:description" content="Heterogeneous computing systems for AI agents: runtimes, toolchains and numerical kernels for GPUs and dataflow accelerators.">
   <meta property="og:url" content="https://lingzhi227.github.io/">
-  <meta property="og:image" content="https://lingzhi227.github.io/assets/images/profile.jpg">
+  <meta property="og:image" content="https://lingzhi227.github.io/assets/images/preview.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/roboto-400.ttf" as="font" type="font/ttf" crossorigin>
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('lingzhi-color-theme')==='dark'?'dark':'light'}catch(e){}</script>
-  <link rel="stylesheet" href="styles.css?v=20261204-1">
-  <script src="site.js?v=20261127-2" defer></script>
+  <script src="theme.js?v=20261204-1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261204-7">
+  <script src="site.js?v=20261204-1" defer></script>
+  <script src="csl-llm-sdk/wafer.js" defer></script>
+  <script src="mimd-dataflow/grid.js" defer></script>
+  <script src="gpu-wafer/scene.js" defer></script>
+  <script src="features.js?v=20261204-2" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -33,7 +37,7 @@
         <a href="#highlights">Highlights</a>
         <a href="#research">Research</a>
         <a href="#software">Software</a>
-        <button type="button" class="theme-toggle" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme" title="Switch to dark theme">
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg>
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
         </button>
@@ -42,11 +46,14 @@
   </header>
   <main id="main">
     <section id="about" class="intro" aria-labelledby="name">
-      <img class="portrait" src="assets/images/profile.jpg" alt="An observatory, Lingzhi Yang's GitHub profile image" width="138" height="138" fetchpriority="high">
-      <p>I'm a PhD candidate in computational applied mathematics at <a href="https://www.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook University</a>. I write LLM inference for dataflow hardware, down to the kernels and the routes between processing elements.</p>
-      <p>On the Cerebras CS-3 systems at <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">Argonne National Laboratory</a> I have built five complete language models in CSL, each running on a single wafer. I spent two years learning CSL until I could write kernels in it on my own. Since September 2026 I write them together with coding agents, which I taught step by step, and development is much faster. <a href="csl-llm-sdk/"><strong>See how it works</strong></a>.</p>
-      <p>I am now working on GPUs and dataflow accelerators that serve the same request, for long-horizon agents and their reinforcement learning. I also co-author papers on training such agents, and work with <a href="https://www.bnl.gov/compsci/" target="_blank" rel="noopener noreferrer">Brookhaven National Laboratory</a> on agents for scientific workflows.</p>
-      <p><strong>I am looking for an internship in 2027</strong> on inference for dataflow hardware: <a href="mailto:lingzhi.yang@stonybrook.edu">lingzhi.yang@stonybrook.edu</a>.</p>
+      <div class="intro-text">
+        <p>I'm a PhD candidate in computational applied mathematics at <a href="https://www.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook University</a>.</p>
+        <p>I research <strong>heterogeneous computing systems for AI agents</strong>, especially high-bandwidth systems that combine GPUs and dataflow accelerators. I build their low-level runtimes, toolchains and numerical kernels. In <a href="gpu-wafer/">Disaggregated Decoding</a>, a GPU reads a long prompt and a Cerebras CS-3 writes the answer. <a href="csl-llm-sdk/">CSL-LLM-SDK</a> runs five complete language models, each on a single CS-3, with GPT-OSS-20B at up to 3,192 tokens/s. <a href="mimd-dataflow/">MIMD Dataflow</a> compiles C++ into a program for every processor of a spatial chip.</p>
+        <p>At <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">Argonne National Laboratory</a>, I lead a project on coding agents that write kernels for dataflow hardware. At <a href="https://www.bnl.gov/compsci/" target="_blank" rel="noopener noreferrer">Brookhaven National Laboratory</a>, I work on long-horizon agents for bioinformatics and built <a href="#project-bioworkflow-gym">BioWorkflow-Gym</a> and <a href="#project-bioworkflow-bench">BioWorkflow-Bench</a> to train and evaluate them. I also co-author papers on the post-training of agents, with <a href="#paper-milestone">one at AAAI 2027</a> and <a href="#research">four under review at ICLR 2027</a>. Before that, I worked on numerical kernels and compilers as a research intern at <a href="https://totalenergies.com/" target="_blank" rel="noopener noreferrer">TotalEnergies</a>.</p>
+        <p>I am looking for a 2027 internship in distributed systems for AI agents.</p>
+        <p class="contact"><a href="mailto:lingzhi.yang@stonybrook.edu">Email</a><a href="https://github.com/lingzhi227" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/lingzhi-yang-72b960267/" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+      </div>
+      <img class="portrait" src="assets/images/profile.jpg" alt="An observatory, Lingzhi Yang's GitHub profile image" width="210" height="210" fetchpriority="high">
     </section>
     <nav class="portfolio-tabs" aria-label="Portfolio sections">
       <a href="#highlights" id="tab-highlights" aria-controls="highlights">Highlights</a>
@@ -57,43 +64,48 @@
       <h2 class="panel-title">Highlights</h2>
       <div class="project-period" aria-labelledby="projects-fall-2026">
         <h3 class="project-period-title" id="projects-fall-2026">2026 Fall</h3>
-        <ul class="research-list">
-      <li class="research-entry project" id="project-csl">
-        <figure class="preview"><a href="csl-llm-sdk/" aria-label="Open the CSL-LLM-SDK project page"><img src="csl-llm-sdk/wafer.gif" alt="Animation of one token passing through the four regions of GPT-OSS-20B on a wafer" width="780" height="504" loading="lazy" decoding="async"></a></figure>
-        <div class="entry-content">
-          <div class="project-heading">
+        <div class="feature" id="project-gpu-wafer">
+          <a class="stage" href="gpu-wafer/" aria-label="Open the project page"><canvas id="handoff" role="img" aria-label="A GPU reads a prompt, its state moves to a wafer, and the wafer writes the answer"></canvas></a>
+          <div class="entry-content">
+            <h4 class="entry-title"><a href="gpu-wafer/">Disaggregated Decoding on GPUs and Dataflow Accelerators</a></h4>
+            <p class="entry-meta">Distributed systems · LLM inference · Newest project</p>
+            <ul class="entry-description project-points">
+              <li>One request on two machines: an <strong>A100</strong> reads the prompt, and a <strong>Cerebras CS-3</strong> that never saw the text writes the answer.</li>
+              <li>After <strong>32,000 tokens</strong>, all 200 tokens are the same as when the CS-3 reads the text itself.</li>
+              <li>A CUDA kernel for long-context attention, <strong>4.6 times faster</strong> than PyTorch at 131,072 tokens.</li>
+            </ul>
+            <div class="entry-links"><a class="resource-link" href="gpu-wafer/">Project page</a></div>
+          </div>
+        </div>
+        <div class="feature" id="project-csl">
+          <a class="stage" href="csl-llm-sdk/" aria-label="Open the project page"><canvas id="wafer" width="877" height="566" role="img" aria-label="Animation of one token passing through GPT-OSS-20B on a wafer"></canvas></a>
+          <div class="entry-content">
             <h4 class="entry-title"><a href="csl-llm-sdk/">CSL-LLM-SDK: Whole Language Models on One Cerebras Wafer</a></h4>
+            <p class="entry-meta">AI accelerators · LLM inference</p>
+            <ul class="entry-description project-points">
+              <li>Five complete models, from the kernels to the chat service, each on a <strong>single CS-3</strong>.</li>
+              <li><strong>GPT-OSS-20B</strong> decodes at <strong>2,199 to 3,192 tokens/s</strong>, and at 1,632 tokens/s after a 130,000-token prompt.</li>
+              <li>Weights, KV cache, speculative decoding and the token loop all stay on the chip.</li>
+            </ul>
             <div class="entry-links"><a class="resource-link" href="csl-llm-sdk/">Project page</a><a class="resource-link" href="https://github.com/lingzhi227/CSL-LLM-SDK" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
           </div>
-          <p class="entry-meta">AI accelerators · LLM inference</p>
-          <ul class="entry-description project-points">
-            <li>Five complete models written directly in <strong>CSL</strong>, each on a <strong>single CS-3</strong>, with weights, KV cache and token loop on the wafer.</li>
-            <li><strong>GPT-OSS-20B</strong>: <strong>2,199 to 3,192 tokens/s</strong> on short prompts, 1,632 tokens/s after a 130,000-token prompt. <strong>Gemma 4 26B</strong>: 1,546 to 2,388 tokens/s. <strong>DeepSeek-V2-Lite</strong>: 1,897 to 2,435 tokens/s. <strong>Muse Glimmer 30B</strong>: 1,121 to 1,904 tokens/s. <strong>Qwen3.8-27B</strong>: 810 to 1,227 tokens/s.</li>
-            <li>Speculative decoding on the wafer, an OpenAI-compatible chat service, and token-by-token checks against a reference model.</li>
-          </ul>
         </div>
-      </li>
-        </ul>
       </div>
       <div class="project-period" aria-labelledby="projects-fall-2024">
         <h3 class="project-period-title" id="projects-fall-2024">2024 Fall</h3>
-        <ul class="research-list">
-      <li class="research-entry project" id="project-dataflow">
-        <figure class="preview"><img src="assets/images/project-dataflow.png" alt="Compiler and dataflow architecture from the MIMD Dataflow project" width="600" height="400" loading="lazy" decoding="async"></figure>
-        <div class="entry-content">
-          <div class="project-heading">
-            <h4 class="entry-title">Dataflow Graph Compilation for General-Purpose MIMD Accelerators</h4>
-            
+        <div class="feature" id="project-dataflow">
+          <a class="stage" href="mimd-dataflow/" aria-label="Open the project page"><canvas id="grid" role="img" aria-label="Sixteen processors multiply two matrices while blocks of them move between neighbours"></canvas></a>
+          <div class="entry-content">
+            <h4 class="entry-title"><a href="mimd-dataflow/">MIMD Dataflow: From C++ to a Program for Every Processor</a></h4>
+            <p class="entry-meta">AI accelerators · Compilers</p>
+            <ul class="entry-description project-points">
+              <li>An HLS compiler for spatial chips: a pragma chooses how the data moves, and the compiler plans placement, routes and buffers.</li>
+              <li><strong>141 programs</strong> checked in simulation, from matrix products, solvers and FFT to attention.</li>
+              <li>A protocol checker that tries every order of events in bounded examples.</li>
+            </ul>
+            <div class="entry-links"><a class="resource-link" href="mimd-dataflow/">Project page</a><a class="resource-link" href="mimd-dataflow/first-program/">Documentation</a></div>
           </div>
-          <p class="entry-meta">AI accelerators · Compilers</p>
-          <ul class="entry-description project-points">
-            <li>A compiler and programming model for treating spatial dataflow architectures as general-purpose MIMD numerical accelerators.</li>
-            <li>Built a <strong>Python compiler</strong> with a <strong>C++ tensor frontend</strong> and <strong>CSL code generation</strong> for PE placement, communication routing, and buffer-lifetime management.</li>
-            <li>A <strong>Cerebras SDK simulator</strong> snapshot records <strong>141 qualified configurations</strong>, including a <strong>25-node resident attention graph</strong>, with numerical and communication-protocol validation.</li>
-          </ul>
         </div>
-      </li>
-        </ul>
       </div>
     </section>
     <section id="research" class="portfolio-panel" aria-labelledby="tab-research">
@@ -260,7 +272,7 @@
           <p class="entry-description">Complete language models in CSL, each on a single Cerebras CS-3, with the tools to build and check them.</p>
         </li>
         <li class="software-entry" id="software-dataflow">
-          <div class="project-heading"><h4 class="entry-title">MIMD Dataflow</h4></div>
+          <div class="project-heading"><h4 class="entry-title"><a href="mimd-dataflow/">MIMD Dataflow</a></h4></div>
           <p class="entry-description">A compiler and programming model for treating spatial dataflow architectures as general-purpose MIMD numerical accelerators.</p>
         </li>
       </ul>

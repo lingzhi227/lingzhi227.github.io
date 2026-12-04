@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order of events · MIMD Dataflow</title>
+<meta name="description" content="On a spatial chip nothing happens &quot;at the same time&quot;. Every message takes its own time, and every processor continues when it is ready. A program is right only if it is right for every order in which things can happen.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/order-of-events/">
+<meta property="og:title" content="Order of events · MIMD Dataflow"><meta property="og:description" content="On a spatial chip nothing happens &quot;at the same time&quot;. Every message takes its own time, and every processor continues when it is ready. A program is right only if it is right for every order in which things can happen."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/" aria-current=page>Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="order-of-events">Order of events</h1>
+<p>On a spatial chip nothing happens "at the same time". Every message takes its own time, and every processor continues when it is ready. A program is right only if it is right for every order in which things can happen.</p>
+<h2 id="one-round-three-actors">One round, three actors<a class="anchor" href="#one-round-three-actors" aria-label="Link to this section">#</a></h2>
+<p>Look at one processor during the product with broadcasts. Two transfers fill its buffers, and a task multiplies:</p>
+<figure><svg class="fig" viewBox="0 0 600 216" role="img" aria-label="In each round the product starts after both blocks have arrived, and the next blocks may arrive only after the product is finished."><text class="n l" x="8" y="45">A arrives</text><path class="lane" d="M100 40H592"/><text class="n l" x="8" y="105">B arrives</text><path class="lane" d="M100 100H592"/><text class="n l" x="8" y="165">compute</text><path class="lane" d="M100 160H592"/><rect class="boxa" x="110" y="23" width="96" height="34" rx="6"/><text class="" x="158.0" y="45">fill A</text><rect class="boxb" x="110" y="83" width="136" height="34" rx="6"/><text class="" x="178.0" y="105">fill B</text><rect class="pe on" x="272" y="143" width="120" height="34" rx="6"/><text class="" x="332.0" y="165">C += A · B</text><rect class="boxa" x="436" y="23" width="96" height="34" rx="6"/><text class="" x="484.0" y="45">fill A</text><rect class="boxb" x="436" y="83" width="136" height="34" rx="6"/><text class="" x="504.0" y="105">fill B</text><path class="arrow n" d="M206 40C250 40 262 110 280 140"/><path class="arrow n" d="M246 100C262 104 284 120 292 140"/><path class="arrow n" d="M392 160C420 150 412 60 434 42"/><path class="arrow n" d="M392 160C424 150 416 112 434 102"/><text class="n s" x="332" y="206">round 1</text><text class="n s" x="504" y="206">round 2</text><text class="n s" x="170" y="206"></text></svg><figcaption>A and B arrive independently, in any order. The product waits for both. The next blocks wait for the product.</figcaption></figure>
+
+<p>Each arrow is a promise. Leave one out, and the program may still work nearly always.</p>
+<h2 id="try-every-order">Try every order<a class="anchor" href="#try-every-order" aria-label="Link to this section">#</a></h2>
+<p>The plan is turned into a small model. It knows who writes which buffer, who reads it, who signals and who waits. It does not know numbers or cycles. A checker then visits every state that can be reached, in every order:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">States</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Four rounds as planned</td>
+<td style="text-align: right;">131</td>
+<td><strong>PASS.</strong> Every order ends, and nobody reads a wrong block</td>
+</tr>
+<tr>
+<td>Without waiting for B</td>
+<td style="text-align: right;">21</td>
+<td><strong>UNSAFE</strong></td>
+</tr>
+<tr>
+<td>Next round starts without waiting for the product</td>
+<td style="text-align: right;">95</td>
+<td><strong>UNSAFE</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>For a wrong model the checker prints the shortest way into trouble. Without the wait for B it has six steps:</p>
+<ol>
+<li>The transfer starts writing A.</li>
+<li>The transfer has finished A.</li>
+<li>It signals "A is here".</li>
+<li>The product has waited for this signal and goes on.</li>
+<li>It takes A.</li>
+<li>It takes B, and B has never been written.</li>
+</ol>
+<p>You can read this list, find the missing arrow and repair it. A failed run on the chip would show a wrong number, on some days.</p>
+<h2 id="a-deadlock-in-three-lines">A deadlock in three lines<a class="anchor" href="#a-deadlock-in-three-lines" aria-label="Link to this section">#</a></h2>
+<p>The second kind of error is waiting in a circle. One processor sends to another over two channels. Each channel holds one message.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Sender</th>
+<th>Receiver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>put a</td>
+<td>get b</td>
+</tr>
+<tr>
+<td>put a</td>
+<td>get a</td>
+</tr>
+<tr>
+<td>put b</td>
+<td>get a</td>
+</tr>
+</tbody>
+</table></div>
+<p>The number of messages is right: two on channel a, one on channel b. There is no circle in the graph of the data. It still stops after the first step. The sender wants to put a second message on channel a, which is full. The receiver wants a message from channel b, which is empty. Both wait forever.</p>
+<p>With room for two messages on channel a, it passes. With another order of the sender, <em>a, b, a</em>, it passes too. If you know FPGA HLS, this is the FIFO depth you found in co-simulation after an hour.</p>
+<h2 id="what-this-proves-and-what-it-does-not">What this proves, and what it does not<a class="anchor" href="#what-this-proves-and-what-it-does-not" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The checker covers bounded examples, at the moment the product with broadcasts. If there are too many states, it answers <strong>INCONCLUSIVE</strong> and never PASS.</li>
+<li>The model is written next to the program template and compared by reading. It is not extracted from the CSL text. A later change by hand in the CSL would not be noticed.</li>
+<li>It assumes that the library for broadcasts tells the truth when it reports "finished".</li>
+<li>It says nothing about rounding. That is <a href="../what-a-pass-means/">another check</a>.</li>
+</ul>
+<p>The goal is to make this a normal step of the compiler: every plan carries its promises, and no program is written before they are checked.</p>
+
+<div class="codebox"><div class="codehead"><span>Shell</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code>python<span class="w"> </span>tools/check_spatial_contracts.py<span class="w"> </span>--output<span class="w"> </span>build/research/spatial-contracts.json</code></pre></div>
+</article><nav class="pager" aria-label="Reading order"><a class="prev" href="../from-cpp-to-csl/"><small>Previous</small>From C++ to CSL</a><a class="next" href="../what-a-pass-means/"><small>Next</small>What a pass means</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#one-round-three-actors">One round, three actors</a></li><li class="l2"><a href="#try-every-order">Try every order</a></li><li class="l2"><a href="#a-deadlock-in-three-lines">A deadlock in three lines</a></li><li class="l2"><a href="#what-this-proves-and-what-it-does-not">What this proves, and what it does not</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

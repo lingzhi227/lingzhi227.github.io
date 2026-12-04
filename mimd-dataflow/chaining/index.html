@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaining operators · MIMD Dataflow</title>
+<meta name="description" content="One product is a warm-up. A real program is a chain, and the results between the steps should never leave the chip. Attention is a good example: three operators with three different ways to move data.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/chaining/">
+<meta property="og:title" content="Chaining operators · MIMD Dataflow"><meta property="og:description" content="One product is a warm-up. A real program is a chain, and the results between the steps should never leave the chip. Attention is a good example: three operators with three different ways to move data."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/" aria-current=page>Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="chaining-operators">Chaining operators</h1>
+<p>One product is a warm-up. A real program is a chain, and the results between the steps should never leave the chip. Attention is a good example: three operators with three different ways to move data.</p>
+<h2 id="the-program">The program<a class="anchor" href="#the-program" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"spatial.hpp"</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">design</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"q"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"k"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"v"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">kt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">transpose</span><span class="p">(</span><span class="n">k</span><span class="p">);</span>
+<span class="w">  </span><span class="cp">#pragma csl dataflow rows=8 cols=8 exchange=vertical_two_hop reduce=rotating_root order=east_first overlap=double_buffer compute=dsr fp=relaxed</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="n">kt</span><span class="p">);</span>
+<span class="w">  </span><span class="cp">#pragma csl dataflow rows=8 cols=8 partition=tiles reduce=max_sum accumulation=f16 math=sdk_half compute=dsr fp=relaxed elementwise=map</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">probability</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">softmax</span><span class="p">(</span><span class="n">score</span><span class="p">,</span><span class="w"> </span><span class="mf">0.08838834764831845</span><span class="p">);</span>
+<span class="w">  </span><span class="cp">#pragma csl dataflow rows=8 cols=8 exchange=two_hop initial_align=both_axes reduce=local overlap=double_buffer compute=dsr fp=relaxed</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">probability</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+<span class="w">  </span><span class="n">spatial</span><span class="o">::</span><span class="n">output</span><span class="p">(</span><span class="s">"output"</span><span class="p">,</span><span class="w"> </span><span class="n">output</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div>
+
+<p>It computes softmax(Q·Kᵀ/√128)·V for 64 tokens with 128 features, on 64 processors. <code>1/√128</code> is the long number.</p>
+<h2 id="who-owns-what-step-by-step">Who owns what, step by step<a class="anchor" href="#who-owns-what-step-by-step" aria-label="Link to this section">#</a></h2>
+<p>Each processor keeps 8 tokens and 16 features of Q, K and V.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What stays</th>
+<th>What moves</th>
+<th>What it leaves behind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q·Kᵀ</td>
+<td>Q</td>
+<td>K travels down the columns, two processors at a time. Partial sums are added along the rows</td>
+<td>A tile of scores, 8 tokens × 8 tokens</td>
+</tr>
+<tr>
+<td>softmax</td>
+<td>The scores</td>
+<td>Each row agrees on its maximum and then on its sum, two numbers per token</td>
+<td>The same tile, now probabilities</td>
+</tr>
+<tr>
+<td>probabilities · V</td>
+<td>The sum</td>
+<td>Probabilities along the rows, V along the columns</td>
+<td>A tile of the output, 8 tokens × 16 features</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two details show why this is worth a compiler.</p>
+<p><strong>The transpose costs nothing.</strong> <code>spatial::transpose(k)</code> does not move a number. The compiler sees Kᵀ as the second factor and picks a schedule in which tokens of K, not features, travel.</p>
+<p><strong>The root rotates.</strong> Every processor of a row has a part of each score, so the parts have to be added. If they always met in the same processor, that one would have to store the whole row. In round r they meet where the score tile of that round belongs. After eight rounds each processor was the meeting point once.</p>
+<h2 id="memory-is-handed-over-not-copied">Memory is handed over, not copied<a class="anchor" href="#memory-is-handed-over-not-copied" aria-label="Link to this section">#</a></h2>
+<p>The tile for the partial sums of step 1 is the workspace of the exponentials in step 2. The buffer in which K arrived is where V arrives in step 3. The inputs Q, K and V are never changed, so the same program can run again.</p>
+<p>This saves memory and creates the typical error of such programs: a buffer, or a pointer into it, that is still set up for the step before. One real case is told in <a href="../finding-a-wrong-value/">Finding a wrong value</a>.</p>
+<h2 id="how-far-it-goes-today">How far it goes today<a class="anchor" href="#how-far-it-goes-today" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chain</th>
+<th>Steps in the graph, inputs and outputs included</th>
+<th>Passed in the simulator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attention as above</td>
+<td>8</td>
+<td>yes, up to 128 tokens × 256 features</td>
+</tr>
+<tr>
+<td>Gated feed-forward network</td>
+<td>10</td>
+<td>yes, up to 128 × 128 → 512 → 128</td>
+</tr>
+<tr>
+<td>Attention with output projection, residual, normalization and feed-forward</td>
+<td>23</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>One decoding step: normalized Q, K, V, rotation of pairs, attention over a cache, output, residual</td>
+<td>25</td>
+<td>yes, 3 sequences, 256 features, 512 cached positions</td>
+</tr>
+<tr>
+<td>The same with the feed-forward part behind it</td>
+<td>35</td>
+<td>compiles, check in the simulator not finished</td>
+</tr>
+</tbody>
+</table></div>
+<p>The compiler accepts these chains because each has a checked plan. It does not combine arbitrary operators yet. That is the main thing between this project and a general tool.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../moving-data/"><small>Previous</small>Moving the data</a><a class="next" href="../precision/"><small>Next</small>Precision and error</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#the-program">The program</a></li><li class="l2"><a href="#who-owns-what-step-by-step">Who owns what, step by step</a></li><li class="l2"><a href="#memory-is-handed-over-not-copied">Memory is handed over, not copied</a></li><li class="l2"><a href="#how-far-it-goes-today">How far it goes today</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

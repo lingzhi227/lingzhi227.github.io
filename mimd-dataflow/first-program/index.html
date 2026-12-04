@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first program · MIMD Dataflow</title>
+<meta name="description" content="Multiply two matrices on sixteen processors. The program has eight lines, and one of them decides how the work is spread.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/first-program/">
+<meta property="og:title" content="Your first program · MIMD Dataflow"><meta property="og:description" content="Multiply two matrices on sixteen processors. The program has eight lines, and one of them decides how the work is spread."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/" aria-current=page>Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="your-first-program">Your first program</h1>
+<p>Multiply two matrices on sixteen processors. The program has eight lines, and one of them decides how the work is spread.</p>
+<h2 id="write-it">Write it<a class="anchor" href="#write-it" aria-label="Link to this section">#</a></h2>
+<p>Save this as <code>hls.cpp</code>:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"spatial.hpp"</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">design</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="mi">64</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"a"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="mi">64</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"b"</span><span class="p">);</span>
+<span class="w">  </span><span class="cp">#pragma csl dataflow rows=4 cols=4 broadcast=rows_columns reduce=local fp=relaxed compute=vector</span>
+<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+<span class="w">  </span><span class="n">spatial</span><span class="o">::</span><span class="n">output</span><span class="p">(</span><span class="s">"result"</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+<span class="p">}</span></code></pre></div>
+
+<ul>
+<li><code>design()</code> is the top function. The compiler reads this function and nothing else.</li>
+<li><code>spatial::input&lt;64,64&gt;("a")</code> is a matrix that the host sends to the chip. The size is part of the type, so every size is known before the program runs.</li>
+<li><code>#pragma csl dataflow</code> belongs to the next statement. Here it asks for 4 × 4 processors, with blocks of A and B that are broadcast along rows and columns.</li>
+<li><code>spatial::output</code> names the matrix that goes back to the host.</li>
+</ul>
+<p>This is ordinary C++17. Any compiler can build and run it, because <code>spatial.hpp</code> also contains a plain implementation of every operator. That run is the first check of the program.</p>
+<h2 id="compile-it">Compile it<a class="anchor" href="#compile-it" aria-label="Link to this section">#</a></h2>
+<p>You need Python 3.10 to 3.13 with NumPy 2.2.6, and a Clang that knows the half-precision type <code>_Float16</code>. From the root of the repository:</p>
+
+<div class="codebox"><div class="codehead"><span>Shell</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+python<span class="w"> </span>tools/hls_compile.py<span class="w"> </span>hls.cpp<span class="w"> </span>-o<span class="w"> </span>build/my-first</code></pre></div>
+
+<p>The compiler builds the C++ natively, runs it on test matrices, checks the result, plans the sixteen processors and writes their programs. The output folder must be new, so an older result is never overwritten.</p>
+<h2 id="look-at-the-result">Look at the result<a class="anchor" href="#look-at-the-result" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>File in <code>build/my-first</code></th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source.cpp</code></td>
+<td>The program you wrote</td>
+</tr>
+<tr>
+<td><code>01_frontend_ir.json</code></td>
+<td>The graph that was read from it: two inputs, one product, one output</td>
+</tr>
+<tr>
+<td><code>schedule.json</code></td>
+<td>The plan: who owns which tile, how many rounds, how much memory, which channels</td>
+</tr>
+<tr>
+<td><code>pe.csl</code></td>
+<td>The program of a processor</td>
+</tr>
+<tr>
+<td><code>layout.csl</code></td>
+<td>The arrangement of the sixteen processors on the chip and their connections</td>
+</tr>
+<tr>
+<td><code>native-output.txt</code></td>
+<td>What the C++ computed on your computer</td>
+</tr>
+<tr>
+<td><code>stage.json</code></td>
+<td>How far the program has come: <code>native_passed_sdk_pending</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The last file is worth a look. It says that your C++ is right and that the programs for the processors are written, and also that nobody has run them yet.</p>
+<h2 id="run-it-on-the-simulator">Run it on the simulator<a class="anchor" href="#run-it-on-the-simulator" aria-label="Link to this section">#</a></h2>
+<p>The programs are written in CSL, the language of the Cerebras wafer-scale engine. To run them you need the Cerebras SDK 2.10.1, which you get from Cerebras. With its path set, the same test runs on simulated processors:</p>
+
+<div class="codebox"><div class="codehead"><span>Shell</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="nb">export</span><span class="w"> </span><span class="nv">PRAGMA_SDK_IMAGE</span><span class="o">=</span>/absolute/path/to/sdk-2.10.1.sif
+<span class="nb">export</span><span class="w"> </span><span class="nv">PRAGMA_CS_PYTHON</span><span class="o">=</span>/absolute/path/to/cs_python
+python<span class="w"> </span>tools/run_profiles.py<span class="w"> </span>--sdk<span class="w"> </span>--sdk-suppress-trace<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--select-exact<span class="w"> </span>sdk_examples/mesh_gemm_64x64x64_4x4_vector</code></pre></div>
+
+<p>This runs the matrix product above from the collection of <a href="../examples/">examples</a>, with four different pairs of matrices one after the other. <a href="../what-a-pass-means/">What a pass means</a> tells you what is compared.</p>
+<h2 id="make-a-mistake">Make a mistake<a class="anchor" href="#make-a-mistake" aria-label="Link to this section">#</a></h2>
+<p>The compiler refuses what it cannot do well. Three edits of the program above, and the answers:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Edit</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a</code> gets 65 rows</td>
+<td><code>SUMMA requires evenly divisible blocks</code></td>
+</tr>
+<tr>
+<td><code>broadcast=everywhere</code></td>
+<td><code>unsupported pragma at line 5: unsupported dataflow attributes or values</code></td>
+</tr>
+<tr>
+<td>Both matrices get 512 × 512 numbers</td>
+<td><code>SUMMA PE memory budget</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The last one is the interesting one. A tile of 128 × 128 numbers needs 64 KB, and a processor has 48 KB for everything. <a href="../memory/">Fitting into 48 KB</a> shows what does fit.</p>
+<h2 id="change-how-the-data-moves">Change how the data moves<a class="anchor" href="#change-how-the-data-moves" aria-label="Link to this section">#</a></h2>
+<p>Replace <code>broadcast=rows_columns</code> by <code>exchange=cyclic initial_align=host</code> and compile into a new folder. The C++ result is the same. The programs of the processors are different ones, and so is their traffic. That is the subject of <a href="../moving-data/">Moving the data</a>.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../"><small>Previous</small>Introduction</a><a class="next" href="../coming-from-fpga-hls/"><small>Next</small>Coming from FPGA HLS</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#write-it">Write it</a></li><li class="l2"><a href="#compile-it">Compile it</a></li><li class="l2"><a href="#look-at-the-result">Look at the result</a></li><li class="l2"><a href="#run-it-on-the-simulator">Run it on the simulator</a></li><li class="l2"><a href="#make-a-mistake">Make a mistake</a></li><li class="l2"><a href="#change-how-the-data-moves">Change how the data moves</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

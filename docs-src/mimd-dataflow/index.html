@@ -1,0 +1,88 @@
+<section class="hero" aria-labelledby="title">
+  <h1 id="title">Write the math once. <br>Choose how the data moves.</h1>
+  <p class="lead">A spatial chip has thousands of small processors, each with its own memory. MIMD Dataflow is HLS for such a chip, today the Cerebras wafer-scale engine. A few lines of C++ and one pragma become a program for every processor.</p>
+  <p class="go"><a class="main" href="first-program/">Write your first program</a><a href="coming-from-fpga-hls/">Coming from FPGA HLS</a></p>
+  <div class="demo">
+    <div class="write">
+      <div class="switch" role="group" aria-label="How the blocks move"><button type="button" data-mode="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-mode="shift" aria-pressed="false">Shift</button></div>
+      <pre class="code" id="code" tabindex="0" aria-label="The C++ program"><span class="dim">auto</span> a = spatial::input&lt;64,64&gt;(<i>"a"</i>);
+<span class="dim">auto</span> b = spatial::input&lt;64,64&gt;(<i>"b"</i>);
+
+<span class="pragma">#pragma csl dataflow rows=4 cols=4 <mark id="move">broadcast=rows_columns</mark> reduce=local fp=relaxed compute=vector</span>
+<span class="dim">auto</span> c = spatial::matmul(a, b);
+
+spatial::output(<i>"result"</i>, c);</pre>
+      <p id="what" class="what"></p>
+      <ul class="key"><li><b class="ka">2</b>a block of A</li><li><b class="kb">2</b>a block of B</li><li>Equal numbers can be multiplied.</li></ul>
+    </div>
+    <figure class="run">
+      <canvas id="grid" role="img" aria-label="Sixteen processors multiply two matrices. Blocks of A and B move between them, and each processor adds products to its own tile of the result until the tiles together show the letters M I M D."></canvas>
+      <div class="bar"><button type="button" id="play">Pause</button><button type="button" id="next">Next round</button><span id="round" aria-live="polite"></span></div>
+    </figure>
+  </div>
+  <p class="note">This is not a recording. Your browser multiplies two 64 &times; 64 matrices with the two schedules that the compiler plans for 4 &times; 4 processors. The matrices are chosen so that the product is a picture. Largest difference from a plain triple loop: <b id="err"></b>.</p>
+</section>
+
+<section id="compiler">
+  <h2>What the compiler decides for you</h2>
+  <p>Only one part of the line above changes, and almost everything on the chip changes with it: who keeps which block, who sends when, which buffers are needed, and when a buffer may be overwritten.</p>
+  <ol class="steps">
+    <li><h3>C++</h3><p>Tensors with sizes and types, operators, and one line per operator that says how it is spread.</p></li>
+    <li><h3>Graph</h3><p>Every edge has a shape and a precision. A program that does not fit the rules is refused, not guessed.</p></li>
+    <li><h3>Plan</h3><p>Which processor owns which tile, which channel carries it, how much of the 48 KB of memory is used.</p></li>
+    <li><h3>Programs</h3><p>CSL for every processor, the layout of the chip, and the host code that loads data and reads results.</p></li>
+  </ol>
+  <p class="more"><a href="moving-data/">The two ways to move data, side by side</a><a href="from-cpp-to-csl/">Every step, with the files it writes</a></p>
+</section>
+
+<section id="checks">
+  <h2>Every order of events, tried before the run</h2>
+  <p>Sixteen processors that wait for each other can fail in an order nobody thought of. For the four-round broadcast product above, a checker walks through every possible order of sends, arrivals and multiplications in a model of the protocol. Then it breaks the protocol on purpose, to show that it would notice.</p>
+  <ul class="verdicts">
+    <li class="ok"><b>Safe</b><h3>The protocol as planned</h3><p>131 states and 202 transitions. Every order ends with the right blocks in place.</p></li>
+    <li class="bad"><b>Unsafe</b><h3>Multiply without waiting for B</h3><p>The checker shows the shortest order in which a processor reads B before it has arrived.</p></li>
+    <li class="bad"><b>Unsafe</b><h3>Start the next round early</h3><p>It shows an order in which a block is overwritten while it is still in use.</p></li>
+  </ul>
+  <p class="fine">This checker is a prototype for bounded examples. It checks the protocol, not the generated CSL text. The programs themselves are tested by running them.</p>
+  <p class="more"><a href="order-of-events/">How the checker works, and a deadlock in three lines</a></p>
+</section>
+
+<section id="attention">
+  <h2>Fourteen lines for attention on 64 processors</h2>
+  <p>The same approach chains operators. Queries, keys and values go in, and nothing comes back to the host until the answer is ready. Every step has its own way to move data.</p>
+  <div class="att">
+    <svg viewBox="0 0 512 372" role="img" aria-label="Graph of the attention program: Q and K enter a product, the scores go through softmax, the probabilities and V enter a second product, and the output leaves">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+      <g class="edge"><path d="M62 46V78"/><path d="M162 46V78"/><path d="M112 128V166"/><path d="M112 216V254"/><path d="M262 46V279H214"/><path d="M112 304V336"/></g>
+      <g class="in"><rect x="32" y="14" width="60" height="32" rx="6"/><text x="62" y="35">Q</text><rect x="132" y="14" width="60" height="32" rx="6"/><text x="162" y="35">K</text><rect x="232" y="14" width="60" height="32" rx="6"/><text x="262" y="35">V</text></g>
+      <g class="op"><rect x="14" y="80" width="196" height="48" rx="8"/><text x="112" y="109">Q &#183; K&#7488;</text><rect x="14" y="168" width="196" height="48" rx="8"/><text x="112" y="197">softmax</text><rect x="14" y="256" width="196" height="48" rx="8"/><text x="112" y="285">probabilities &#183; V</text></g>
+      <text class="out" x="112" y="358">output</text>
+      <g class="say"><text x="278" y="96">K travels down the columns.</text><text x="278" y="116">Sums meet at a root that rotates.</text><text x="278" y="188">Each row agrees on its</text><text x="278" y="208">maximum and its sum.</text><text x="278" y="300">Both blocks travel,</text><text x="278" y="320">two processors at a time.</text></g>
+    </svg>
+    <dl class="facts">
+      <div><dt>C++ you write</dt><dd>14 <small>lines</small></dd></div>
+      <div><dt>CSL that comes out</dt><dd>1,211 <small>lines</small></dd></div>
+      <div><dt>One attention, 64 tokens &times; 128 features</dt><dd>26,938 <small>cycles</small></dd></div>
+      <div><dt>WaferLLM&rsquo;s kernel, which it is based on</dt><dd>27,938 <small>cycles</small></dd></div>
+    </dl>
+  </div>
+  <p class="fine">Cycle counts come from the Cerebras SDK simulator, for the same three inputs, and the outputs of both programs are equal bit for bit. WaferLLM&rsquo;s kernel got the same fixes by hand for this comparison. It is one attention head without a mask; the half-precision result is within the project's error limit of an exact calculation.</p>
+  <p class="more"><a href="chaining/">The whole program, and who owns what at every step</a></p>
+</section>
+
+<section id="status">
+  <h2>What works today</h2>
+  <p>141 programs passed in the SDK simulator. Each one is a specific algorithm, size, precision and number of processors, with its checks on record.</p>
+  <div id="bars" class="bars"></div>
+  <div class="two">
+    <div><h3>What a pass means</h3><p>The C++ runs natively, the generated program runs in the simulator several times in a row, and both are compared with an independent calculation. Many programs also export their intermediate tiles. Damaged results are fed in to see that the checks catch them.</p></div>
+    <div><h3>What is not there yet</h3><p>No result on a physical wafer, no complete language model, and no chip other than Cerebras. The largest graph so far, with 35 steps for attention and the feed-forward part, compiles but has not finished its simulator checks.</p></div>
+  </div>
+  <p class="more"><a href="examples/">The programs, with sizes</a><a href="what-a-pass-means/">How they are checked</a></p>
+</section>
+
+<section id="why">
+  <h2>Why I work on this</h2>
+  <p>I spent two years learning to write kernels for this kind of chip on my own. The mathematics is the short part. The long part is movement: which processor needs this value next, which way is free, who is still reading this buffer. A compiler can answer these questions, and it does not forget one.</p>
+  <p>The ideas are old and good ones, from systolic arrays and dataflow machines of the 1970s and 1980s. I collected them, with what later work made of them, in a <a href="https://github.com/lingzhi227/dataflow-programming-literatures">reading list and survey</a>. My other project on the same chip, <a href="../csl-llm-sdk/">CSL-LLM-SDK</a>, writes whole language models for it directly in CSL.</p>
+</section>

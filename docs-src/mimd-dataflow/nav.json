@@ -1,0 +1,17 @@
+{
+  "title": "MIMD Dataflow: write the math once, choose how the data moves",
+  "name": "MIMD Dataflow",
+  "description": "High-level synthesis for a chip made of processors. A few lines of C++ and one pragma become a program for every processor, with every message and buffer planned.",
+  "image": "preview.png",
+  "repo": "",
+  "scripts": ["grid.js", "page.js"],
+  "footer": "MIMD Dataflow is an independent research project by <a href=\"/\">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.",
+  "groups": [
+    {"name": "", "pages": [["", "Introduction"]]},
+    {"name": "Getting started", "pages": [["first-program", "Your first program"], ["coming-from-fpga-hls", "Coming from FPGA HLS"]]},
+    {"name": "Programming guide", "pages": [["thinking-in-space", "Thinking in space"], ["moving-data", "Moving the data"], ["chaining", "Chaining operators"], ["precision", "Precision and error"], ["memory", "Fitting into 48 KB"]]},
+    {"name": "How the compiler works", "pages": [["from-cpp-to-csl", "From C++ to CSL"], ["order-of-events", "Order of events"]]},
+    {"name": "Checking a program", "pages": [["what-a-pass-means", "What a pass means"], ["finding-a-wrong-value", "Finding a wrong value"]]},
+    {"name": "Reference", "pages": [["pragma", "#pragma csl dataflow"], ["operators", "Operators"], ["examples", "Examples that pass"], ["limits", "Limits and credits"]]}
+  ]
+}

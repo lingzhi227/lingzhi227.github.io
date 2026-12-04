@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits and credits · MIMD Dataflow</title>
+<meta name="description" content="What this project does not do, what it is for, and whose work it stands on.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/limits/">
+<meta property="og:title" content="Limits and credits · MIMD Dataflow"><meta property="og:description" content="What this project does not do, what it is for, and whose work it stands on."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/" aria-current=page>Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="limits-and-credits">Limits and credits</h1>
+<p>What this project does not do, what it is for, and whose work it stands on.</p>
+<h2 id="what-it-is-not">What it is not<a class="anchor" href="#what-it-is-not" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Not a general C++ compiler.</strong> It knows a fixed set of operators and 31 ways to spread them. Chains work if a plan for them exists.</li>
+<li><strong>Not tested on a real wafer.</strong> All results come from the simulator of the Cerebras SDK, with at most 256 processors. The chip has about 900,000.</li>
+<li><strong>Not a language model.</strong> Attention and feed-forward networks pass as pieces. My other project, <a href="../../csl-llm-sdk/">CSL-LLM-SDK</a>, runs whole models on a CS-3. It is written directly in CSL and does not use this compiler.</li>
+<li><strong>Not portable yet.</strong> The only target is CSL for the Cerebras WSE-3. The ideas in the plan, tiles, rounds, lifetimes and promises about order, are not special to this chip. Nothing has been built for AMD's AI Engines or Tenstorrent.</li>
+</ul>
+<h2 id="what-i-want-to-find-out">What I want to find out<a class="anchor" href="#what-i-want-to-find-out" aria-label="Link to this section">#</a></h2>
+<p>Which facts does a compiler need to know about a spatial program so that it can be trusted? My present answer: who owns each number, when each buffer is free, which events wait for which, and how large an error may be. If a plan has these four, programs can be written from it, checked and chained.</p>
+<p>The next steps follow from this: take the promises about order for every movement and not only for one, chain operators without a plan made by hand, and then run on the wafer.</p>
+<h2 id="background">Background<a class="anchor" href="#background" aria-label="Link to this section">#</a></h2>
+<p>The questions are older than the chips. Systolic arrays asked in the 1970s and 1980s how a calculation can be laid out so that data flows through it. Dataflow machines asked how a program can start each operation when its inputs are there. FPGA tools turned both into something that engineers use every day. I collected the papers, with a survey, in a <a href="https://github.com/lingzhi227/dataflow-programming-literatures">reading list on dataflow programming</a>.</p>
+<p>Good places to start:</p>
+<ul>
+<li>H. T. Kung, <a href="https://www.eecs.harvard.edu/~htk/publication/1982-kung-why-systolic-architecture.pdf"><em>Why Systolic Architectures?</em></a>, 1982</li>
+<li>E. A. Lee and T. M. Parks, <a href="https://ptolemy.berkeley.edu/publications/papers/95/processNets/"><em>Dataflow Process Networks</em></a>, 1995</li>
+<li>C. He and others, <a href="https://www.usenix.org/system/files/osdi25-he.pdf"><em>WaferLLM</em></a>, OSDI 2025</li>
+</ul>
+<h2 id="credits">Credits<a class="anchor" href="#credits" aria-label="Link to this section">#</a></h2>
+<p>The programs for the processors start from kernels that others have published:</p>
+<ul>
+<li>the <strong>Cerebras SDK examples</strong> (Apache 2.0) for the product with broadcasts, matrix times vector, Cholesky, sparse products and solvers; the Fourier transform calls the library of the SDK</li>
+<li>the <strong>Matrix-algorithms</strong> collection for Cannon's algorithm, LU and QR</li>
+<li><strong>WaferLLM</strong> (Apache 2.0) for the product with two steps at a time, attention, normalization and the feed-forward network</li>
+</ul>
+<p>The license texts stay in the files, and changes to the originals are described. None of these authors is involved in this project or responsible for its errors.</p>
+<p>Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems. Vitis is a trademark of AMD.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../examples/"><small>Previous</small>Examples that pass</a><span></span></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#what-it-is-not">What it is not</a></li><li class="l2"><a href="#what-i-want-to-find-out">What I want to find out</a></li><li class="l2"><a href="#background">Background</a></li><li class="l2"><a href="#credits">Credits</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

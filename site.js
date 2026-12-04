@@ -1,16 +1,3 @@
-const themeButton = document.querySelector('.theme-toggle');
-const page = document.documentElement;
-function updateThemeLabel() {
-  const dark = page.dataset.theme === 'dark';
-  themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  themeButton.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
-}
-updateThemeLabel();
-themeButton.addEventListener('click', () => {
-  page.dataset.theme = page.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('lingzhi-color-theme', page.dataset.theme); } catch (_) {}
-  updateThemeLabel();
-});
 const sections = [...document.querySelectorAll('main > section')];
 const navigation = [...document.querySelectorAll('.nav-links a')];
 const portfolioTabs = document.querySelector('.portfolio-tabs');

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#pragma csl dataflow · MIMD Dataflow</title>
+<meta name="description" content="Spreads the operator in the next statement over a rectangle of processors and says how its data moves.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/pragma/">
+<meta property="og:title" content="#pragma csl dataflow · MIMD Dataflow"><meta property="og:description" content="Spreads the operator in the next statement over a rectangle of processors and says how its data moves."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/" aria-current=page>#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="pragma-csl-dataflow">#pragma csl dataflow</h1>
+<p>Spreads the operator in the next statement over a rectangle of processors and says how its data moves.</p>
+<h2 id="syntax">Syntax<a class="anchor" href="#syntax" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=&lt;n&gt; cols=&lt;n&gt; &lt;option&gt;=&lt;value&gt; ... fp=relaxed</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::&lt;</span><span class="k">operator</span><span class="o">&gt;</span><span class="p">(...);</span></code></pre></div>
+
+<ul>
+<li>One pragma belongs to one statement, the next one. Empty lines in between are allowed.</li>
+<li>The order of the options does not matter.</li>
+<li>An unknown, missing or repeated option is an error. Nothing is ignored, and there are no default values.</li>
+<li>The pragma must be on one line. Macros inside it are not expanded.</li>
+</ul>
+<p>The options are not free to combine. There are 31 accepted patterns, and each belongs to a plan that has been written and tested. The sections below show the important ones for each operator.</p>
+<h2 id="options">Options<a class="anchor" href="#options" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rows</code>, <code>cols</code></td>
+<td>a number</td>
+<td>Size of the rectangle of processors</td>
+</tr>
+<tr>
+<td><code>partition</code></td>
+<td><code>tiles</code>, <code>contiguous</code>, <code>pencils</code>, <code>features</code>, <code>sequence</code></td>
+<td>How a tensor is cut: in two directions, as one long vector, as lines of a cube, or along one named direction</td>
+</tr>
+<tr>
+<td><code>broadcast</code></td>
+<td><code>rows_columns</code>, <code>columns</code>, <code>host_rows</code>, <code>resident_rows</code>, <code>resident_columns</code></td>
+<td>Blocks are sent from their owner to a whole row or column. <code>resident</code> means that they are already where they are needed</td>
+</tr>
+<tr>
+<td><code>exchange</code></td>
+<td><code>cyclic</code>, <code>two_hop</code>, <code>vertical_two_hop</code>, <code>neighbors</code>, <code>trains</code>, <code>sdk_transpose</code></td>
+<td>Blocks travel from processor to processor</td>
+</tr>
+<tr>
+<td><code>initial_align</code></td>
+<td><code>host</code>, <code>forward</code>, <code>bidirectional</code>, <code>both_axes</code></td>
+<td>Who brings the blocks into their starting places: the host, or the processors along one or both directions</td>
+</tr>
+<tr>
+<td><code>reduce</code></td>
+<td><code>local</code>, <code>rows</code>, <code>row_column</code>, <code>rotating_root</code>, <code>grouped_two_tree</code>, <code>max_sum</code>, <code>bidirectional_chain</code>, <code>sdk_axis</code>, <code>sparse_rows</code></td>
+<td>Where partial results are added. <code>local</code> means that each sum stays with its owner</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td><code>replicated</code>, <code>replicated_columns</code>, <code>feature_rows</code>, <code>feature_columns</code>, <code>input_layout</code>, <code>transposed_pencils</code>, ...</td>
+<td>Who owns the result, and whether there are copies</td>
+</tr>
+<tr>
+<td><code>overlap</code></td>
+<td><code>double_buffer</code></td>
+<td>The next block arrives while the present one is in use</td>
+</tr>
+<tr>
+<td><code>compute</code></td>
+<td><code>vector</code>, <code>scalar</code>, <code>dsr</code>, <code>dsd</code>, <code>map</code>, <code>sdk_fft</code></td>
+<td>How the loop inside a processor is written. <code>scalar</code> exists for comparison</td>
+</tr>
+<tr>
+<td><code>accumulation</code></td>
+<td><code>f16</code>, <code>f32</code>, <code>block_f32</code></td>
+<td>Type of the sums. <code>block_f32</code> adds blocks in half precision and the blocks in single precision</td>
+</tr>
+<tr>
+<td><code>math</code></td>
+<td><code>sdk_half</code>, <code>sdk_float</code>, <code>sdk_stable_half</code></td>
+<td>Which implementation of square root, exponential and similar functions</td>
+</tr>
+<tr>
+<td><code>statistic</code></td>
+<td><code>mean</code></td>
+<td>A norm is passed on as a mean and not as a sum, so that it fits into half precision</td>
+</tr>
+<tr>
+<td><code>fp</code></td>
+<td><code>relaxed</code></td>
+<td>Permission to change the order of a sum and to use fused multiply-add. Required today</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="matrix-products">Matrix products<a class="anchor" href="#matrix-products" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Movement</th>
+<th>Pattern after <code>rows</code> and <code>cols</code></th>
+<th>Type</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Broadcast (SUMMA)</td>
+<td><code>broadcast=rows_columns reduce=local compute=vector</code></td>
+<td>single</td>
+<td>Square mesh, 2 × 2 to 8 × 8. Sizes divisible by the mesh</td>
+</tr>
+<tr>
+<td>Shift (Cannon)</td>
+<td><code>exchange=cyclic initial_align=host reduce=local compute=vector</code></td>
+<td>single</td>
+<td>Square matrices on 4 × 4 or 8 × 8</td>
+</tr>
+<tr>
+<td>Two steps at a time</td>
+<td><code>exchange=two_hop initial_align=forward reduce=local overlap=double_buffer compute=dsr</code></td>
+<td>half</td>
+<td>Square mesh of 4 or 8</td>
+</tr>
+<tr>
+<td>The same with sums in two levels</td>
+<td>the line above and <code>accumulation=block_f32</code></td>
+<td>half, blocks in single</td>
+<td>With <code>matmul_blocked</code></td>
+</tr>
+<tr>
+<td>Q·Kᵀ</td>
+<td><code>exchange=vertical_two_hop reduce=rotating_root order=east_first overlap=double_buffer compute=dsr</code></td>
+<td>half</td>
+<td>Second factor is a <code>transpose</code></td>
+</tr>
+<tr>
+<td>Matrix times vector</td>
+<td><code>broadcast=columns reduce=rows compute=vector</code></td>
+<td>single</td>
+<td>Sizes divisible by the mesh</td>
+</tr>
+<tr>
+<td>Vector times matrix</td>
+<td><code>broadcast=host_rows reduce=grouped_two_tree groups=4 result=replicated_columns compute=dsr</code></td>
+<td>half</td>
+<td>At least two groups with two or more processors</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=8 cols=8 broadcast=rows_columns reduce=local fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">   </span><span class="c1">// 128 x 256 times 256 x 128</span></code></pre></div>
+
+<h2 id="factorizations">Factorizations<a class="anchor" href="#factorizations" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=8 cols=8 triangle=lower update=right_looking fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">cholesky</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+
+<span class="cp">#pragma csl dataflow rows=8 cols=8 pivot=none update=blocked fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">lu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">lu_no_pivot</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+
+<span class="cp">#pragma csl dataflow rows=8 cols=4 exchange=neighbors rotation=givens fp=relaxed compute=vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">qr_r</span><span class="p">(</span><span class="n">a</span><span class="p">);</span></code></pre></div>
+
+<p><code>pivot=none</code> is written out on purpose. LU works only for matrices that need no pivoting, and the program checks this before it starts.</p>
+<h2 id="sparse-matrices-and-solvers">Sparse matrices and solvers<a class="anchor" href="#sparse-matrices-and-solvers" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=4 cols=4 storage=csc exchange=trains reduce=row_column redistribute=transpose recurrence=resident compute=vector nnz_per_pe=512 cols_per_pe=128 rows_per_pe=128 fp=relaxed</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">solved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">cg_csc</span><span class="o">&lt;</span><span class="mi">512</span><span class="p">,</span><span class="mi">64</span><span class="o">&gt;</span><span class="p">(</span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">rows</span><span class="p">,</span><span class="w"> </span><span class="n">columns</span><span class="p">,</span><span class="w"> </span><span class="n">rhs</span><span class="p">,</span><span class="w"> </span><span class="n">initial</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="p">,</span><span class="w"> </span><span class="n">tolerances</span><span class="p">);</span></code></pre></div>
+
+<p><code>nnz_per_pe</code>, <code>cols_per_pe</code> and <code>rows_per_pe</code> are capacities. The memory of a processor is fixed when the program is built, so you say how many entries a processor may get at most. <code>recurrence=resident</code> keeps the whole iteration on the chip. The host starts it once and reads the answer.</p>
+<h2 id="normalization-softmax-activation">Normalization, softmax, activation<a class="anchor" href="#normalization-softmax-activation" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=8 cols=8 partition=tiles reduce=bidirectional_chain weights=feature_columns accumulation=f16 math=sdk_half compute=dsr fp=relaxed</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">rmsnorm</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">gamma</span><span class="p">,</span><span class="w"> </span><span class="mf">0.000001</span><span class="p">);</span>
+
+<span class="cp">#pragma csl dataflow rows=8 cols=8 partition=tiles reduce=max_sum accumulation=f16 math=sdk_half compute=dsr fp=relaxed elementwise=map</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">softmax</span><span class="p">(</span><span class="n">score</span><span class="p">,</span><span class="w"> </span><span class="mf">0.125</span><span class="p">);</span>
+
+<span class="cp">#pragma csl dataflow rows=8 cols=8 partition=tiles math=sdk_half compute=dsr elementwise=map fp=relaxed</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">silu</span><span class="p">(</span><span class="n">gate</span><span class="p">);</span></code></pre></div>
+
+<h2 id="fourier-transform">Fourier transform<a class="anchor" href="#fourier-transform" aria-label="Link to this section">#</a></h2>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=16 cols=16 partition=pencils exchange=sdk_transpose compute=sdk_fft result=input_layout fp=relaxed</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">fft3d</span><span class="o">&lt;</span><span class="mi">64</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">fft_direction</span><span class="o">::</span><span class="n">forward</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">fft_norm</span><span class="o">::</span><span class="n">backward</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">);</span></code></pre></div>
+
+<p><code>result=transposed_pencils</code> leaves the result in the order in which the last step produces it. This saves two exchanges, and the next operator has to expect that order.</p>
+<h2 id="other-directives">Other directives<a class="anchor" href="#other-directives" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#pragma csl place x=&lt;n&gt; y=&lt;n&gt;</code></td>
+<td>Puts one small operator on one processor</td>
+</tr>
+<tr>
+<td><code>#pragma csl resident</code></td>
+<td>Keeps a state on the chip between calls</td>
+</tr>
+<tr>
+<td><code>#pragma csl vectorize</code></td>
+<td>Vector instructions for the loop of a <a href="../operators/#stencils">stencil</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="see-also">See also<a class="anchor" href="#see-also" aria-label="Link to this section">#</a></h2>
+<p><a href="../operators/">Operators</a> · <a href="../moving-data/">Moving the data</a> · <a href="../precision/">Precision and error</a></p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../finding-a-wrong-value/"><small>Previous</small>Finding a wrong value</a><a class="next" href="../operators/"><small>Next</small>Operators</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#syntax">Syntax</a></li><li class="l2"><a href="#options">Options</a></li><li class="l2"><a href="#matrix-products">Matrix products</a></li><li class="l2"><a href="#factorizations">Factorizations</a></li><li class="l2"><a href="#sparse-matrices-and-solvers">Sparse matrices and solvers</a></li><li class="l2"><a href="#normalization-softmax-activation">Normalization, softmax, activation</a></li><li class="l2"><a href="#fourier-transform">Fourier transform</a></li><li class="l2"><a href="#other-directives">Other directives</a></li><li class="l2"><a href="#see-also">See also</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

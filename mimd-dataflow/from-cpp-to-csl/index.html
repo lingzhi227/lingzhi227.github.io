@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From C++ to CSL · MIMD Dataflow</title>
+<meta name="description" content="The compiler takes five steps. Each one writes its result into the output folder, so you can see where a decision was made.">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/from-cpp-to-csl/">
+<meta property="og:title" content="From C++ to CSL · MIMD Dataflow"><meta property="og:description" content="The compiler takes five steps. Each one writes its result into the output folder, so you can see where a decision was made."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/">Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/" aria-current=page>From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="from-c-to-csl">From C++ to CSL</h1>
+<p>The compiler takes five steps. Each one writes its result into the output folder, so you can see where a decision was made.</p>
+<h2 id="the-five-steps">The five steps<a class="anchor" href="#the-five-steps" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>File to look at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Read</td>
+<td>Clang parses the C++. Only <code>design()</code> is used. Every pragma is read word by word, and unknown words are errors</td>
+<td><code>00_clang_ast.json</code>, <code>01_frontend_ir.json</code></td>
+</tr>
+<tr>
+<td>2. Check</td>
+<td>Shapes, types, order of dependencies, ranges. Does the pragma fit the operator and its neighbours?</td>
+<td><code>02_checked_ir.json</code></td>
+</tr>
+<tr>
+<td>3. Plan</td>
+<td>Tiles and owners, rounds, buffers and their lifetimes, channels, memory per processor</td>
+<td><code>schedule.json</code></td>
+</tr>
+<tr>
+<td>4. Write</td>
+<td>CSL for the processors, the layout, the interface to the host</td>
+<td><code>pe.csl</code>, <code>layout.csl</code></td>
+</tr>
+<tr>
+<td>5. Run in C++</td>
+<td>The same source, compiled for your computer, on test inputs</td>
+<td><code>native-output.txt</code>, <code>reference.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-graph">The graph<a class="anchor" href="#the-graph" aria-label="Link to this section">#</a></h2>
+<p>After step 1 your program is a list of nodes. The matrix product becomes four of them. This is the one in the middle:</p>
+
+<div class="codebox"><div class="codehead"><span>JSON</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"op"</span><span class="p">:</span><span class="w"> </span><span class="s2">"matmul"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"shape"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span><span class="w"> </span><span class="s2">"b"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dataflow"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nt">"cols"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nt">"broadcast"</span><span class="p">:</span><span class="w"> </span><span class="s2">"rows_columns"</span><span class="p">,</span>
+<span class="w">               </span><span class="nt">"reduce"</span><span class="p">:</span><span class="w"> </span><span class="s2">"local"</span><span class="p">,</span><span class="w"> </span><span class="nt">"fp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"relaxed"</span><span class="p">,</span><span class="w"> </span><span class="nt">"compute"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vector"</span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
+
+<p>The compiler only looks at this structure. Names play no role: call a variable <code>attention</code> or <code>x</code>, the result is the same. A chain is recognized by its connections and shapes.</p>
+<h2 id="the-plan">The plan<a class="anchor" href="#the-plan" aria-label="Link to this section">#</a></h2>
+<p>Step 3 turns the node into work for sixteen processors. A part of the plan for the product with broadcasts:</p>
+
+<div class="codebox"><div class="codehead"><span>JSON</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"profile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mesh_gemm.v1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"P"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nt">"Mt"</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="nt">"Kt"</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="nt">"Nt"</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"rounds"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"stages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"broadcast_A"</span><span class="p">,</span><span class="w"> </span><span class="nt">"axis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"row"</span><span class="p">,</span><span class="w"> </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="s2">"round"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"broadcast_B"</span><span class="p">,</span><span class="w"> </span><span class="nt">"axis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"column"</span><span class="p">,</span><span class="w"> </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="s2">"round"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"compute"</span><span class="p">,</span><span class="w"> </span><span class="nt">"after"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"broadcast_A"</span><span class="p">,</span><span class="w"> </span><span class="s2">"broadcast_B"</span><span class="p">],</span>
+<span class="w">     </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"C += A_panel * B_panel"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"numeric_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"explicit relaxed FMA; increasing global K order"</span>
+<span class="p">}</span></code></pre></div>
+
+<p><code>after</code> is the important word. The product of a round may start only when both blocks are there. <a href="../order-of-events/">Order of events</a> takes this line and tests it.</p>
+<p>The plan also gives every shared thing of a processor one owner at a time: the channels, the queues, the tasks, the registers that describe vectors. Two operators that would claim the same one at the same time cannot be chained.</p>
+<h2 id="the-programs">The programs<a class="anchor" href="#the-programs" aria-label="Link to this section">#</a></h2>
+<p>The compiler does not invent kernels. For each movement there is a template, a CSL program that starts from a published and tested one: the examples of the Cerebras SDK, the Matrix-algorithms collection or WaferLLM. The plan fills in sizes, types, channels and the connections between steps, and adds what a program needs to be run and checked many times. The original license texts stay in the files.</p>
+<p>How much code that is:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th style="text-align: right;">C++</th>
+<th style="text-align: right;">CSL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matrix product, broadcast</td>
+<td style="text-align: right;">8 lines</td>
+<td style="text-align: right;">264 lines</td>
+</tr>
+<tr>
+<td>Matrix product, shift</td>
+<td style="text-align: right;">8 lines</td>
+<td style="text-align: right;">262 lines</td>
+</tr>
+<tr>
+<td>Attention</td>
+<td style="text-align: right;">14 lines</td>
+<td style="text-align: right;">1,211 lines</td>
+</tr>
+</tbody>
+</table></div>
+<p>A processor program is small, and that is a good thing. All sixteen processors get the same text. Their position decides who sends and who receives.</p>
+<h2 id="why-not-mlir">Why not MLIR?<a class="anchor" href="#why-not-mlir" aria-label="Link to this section">#</a></h2>
+<p>The folders follow the usual structure: frontend, IR, analyses, transformations, conversion, runtime. The implementation is plain Python with a typed graph of its own, not MLIR dialects. While the question is still <em>which</em> facts a plan has to contain, a small compiler is easier to change.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../memory/"><small>Previous</small>Fitting into 48 KB</a><a class="next" href="../order-of-events/"><small>Next</small>Order of events</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#the-five-steps">The five steps</a></li><li class="l2"><a href="#the-graph">The graph</a></li><li class="l2"><a href="#the-plan">The plan</a></li><li class="l2"><a href="#the-programs">The programs</a></li><li class="l2"><a href="#why-not-mlir">Why not MLIR?</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>

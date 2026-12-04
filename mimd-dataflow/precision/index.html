@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precision and error · MIMD Dataflow</title>
+<meta name="description" content="Half precision doubles what fits into a processor and speeds up the arithmetic. It also has a habit of being wrong without telling you. In this project, precision is part of the program, and every result is compared with">
+<link rel="canonical" href="https://lingzhi227.github.io/mimd-dataflow/precision/">
+<meta property="og:title" content="Precision and error · MIMD Dataflow"><meta property="og:description" content="Half precision doubles what fits into a processor and speeds up the arithmetic. It also has a habit of being wrong without telling you. In this project, precision is part of the program, and every result is compared with"><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/mimd-dataflow/preview.png">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../theme.js"></script>
+<link rel="stylesheet" href="../../docs-assets/docs.css">
+</head>
+<body class="doc" data-root="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs></svg>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="head"><button type="button" class="menu" aria-expanded="false" aria-controls="side">Menu</button><div class="name"><a href="../../">Lingzhi Yang</a><b>/</b><a href="../">MIMD Dataflow</a></div>
+<div class="find" role="search"><input type="search" id="q" placeholder="Search" aria-label="Search these pages" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="right"><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></div></header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Contents"><ul><li><a href="../">Introduction</a></li></ul><h2>Getting started</h2><ul><li><a href="../first-program/">Your first program</a></li><li><a href="../coming-from-fpga-hls/">Coming from FPGA HLS</a></li></ul><h2>Programming guide</h2><ul><li><a href="../thinking-in-space/">Thinking in space</a></li><li><a href="../moving-data/">Moving the data</a></li><li><a href="../chaining/">Chaining operators</a></li><li><a href="../precision/" aria-current=page>Precision and error</a></li><li><a href="../memory/">Fitting into 48 KB</a></li></ul><h2>How the compiler works</h2><ul><li><a href="../from-cpp-to-csl/">From C++ to CSL</a></li><li><a href="../order-of-events/">Order of events</a></li></ul><h2>Checking a program</h2><ul><li><a href="../what-a-pass-means/">What a pass means</a></li><li><a href="../finding-a-wrong-value/">Finding a wrong value</a></li></ul><h2>Reference</h2><ul><li><a href="../pragma/">#pragma csl dataflow</a></li><li><a href="../operators/">Operators</a></li><li><a href="../examples/">Examples that pass</a></li><li><a href="../limits/">Limits and credits</a></li></ul></nav>
+<main id="content"><article><h1 id="precision-and-error">Precision and error</h1>
+<p>Half precision doubles what fits into a processor and speeds up the arithmetic. It also has a habit of being wrong without telling you. In this project, precision is part of the program, and every result is compared with an independent, more exact calculation.</p>
+<h2 id="three-choices-written-down">Three choices, written down<a class="anchor" href="#three-choices-written-down" aria-label="Link to this section">#</a></h2>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Where</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type of the numbers</td>
+<td>In the tensor</td>
+<td><code>spatial::input&lt;128,128,spatial::f16&gt;("x")</code></td>
+</tr>
+<tr>
+<td>Type of the sums</td>
+<td>In the operator or the pragma</td>
+<td><code>accumulation=f16</code>, <code>accumulation=block_f32</code></td>
+</tr>
+<tr>
+<td>May the order of a sum change?</td>
+<td><code>fp=relaxed</code></td>
+<td>All distributed operators need it today</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>fp=relaxed</code> is permission for another order and for fused multiply-add. It is not permission for a worse result. The limits for the error stay the same.</p>
+<h2 id="a-sum-that-looks-right-and-is-wrong">A sum that looks right and is wrong<a class="anchor" href="#a-sum-that-looks-right-and-is-wrong" aria-label="Link to this section">#</a></h2>
+<p>A feed-forward network with 512 hidden features ran on 64 processors. All outputs had exactly the bits that the arithmetic of the chip should give. Then came the test with large positive numbers everywhere, and the result was 5.4% off the exact value. The limit is 2%.</p>
+<p>Nothing was broken. A half-precision number has about three decimal digits. If you add 512 terms one by one, the sum becomes large, and each new term loses its last digits. When all terms are positive, these errors add up instead of cancelling.</p>
+<p>The repair is a sum in two levels. Blocks of 64 terms are added in half precision, and the eight partial sums in single precision:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="cp">#pragma csl dataflow rows=8 cols=8 exchange=two_hop initial_align=forward reduce=local overlap=double_buffer compute=dsr fp=relaxed accumulation=block_f32</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">matmul_blocked</span><span class="o">&lt;</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">scalar</span><span class="o">&gt;</span><span class="p">(</span><span class="n">hidden</span><span class="p">,</span><span class="w"> </span><span class="n">down</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span></code></pre></div>
+
+<p>The largest error over all eight tests fell to 0.44%. The price is 12 bytes per number of the result tile.</p>
+<div class="admonition note">
+<p class="admonition-title">The test came first</p>
+<p>The half-precision version matched its reference bit for bit, because the reference made the same error. Only the comparison with an exact calculation on the original inputs found it. The failed run is still in the repository.</p>
+</div>
+<h2 id="numbers-that-do-not-fit">Numbers that do not fit<a class="anchor" href="#numbers-that-do-not-fit" aria-label="Link to this section">#</a></h2>
+<p>Half precision ends at 65,504. The norm of a vector needs a sum of squares, and it gets there quickly: 256 features with the value 33 give 278,784.</p>
+<p>A wider type inside the sum does not help if the result still goes back to half precision. With <code>statistic=mean</code> the processors add in single precision and divide by the number of features before they convert back. The compiler checks that the operator that reads this number does not divide a second time.</p>
+<h2 id="ranges-are-part-of-the-interface">Ranges are part of the interface<a class="anchor" href="#ranges-are-part-of-the-interface" aria-label="Link to this section">#</a></h2>
+<p>An input can carry a bound:</p>
+
+<div class="codebox"><div class="codehead"><span>C++</span><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="k">auto</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">spatial</span><span class="o">::</span><span class="n">input</span><span class="o">&lt;</span><span class="mi">128</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="n">spatial</span><span class="o">::</span><span class="n">f16</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.125</span><span class="p">);</span></code></pre></div>
+
+<p>This says that no number in <code>x</code> is larger than 1/8. The C++ run checks it. The compiler uses it to prove that no sum can overflow and that the argument of an activation function stays in the range where the function was tested. If the proof fails, the program is refused.</p>
+<h2 id="how-errors-are-judged">How errors are judged<a class="anchor" href="#how-errors-are-judged" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Products in single precision</strong> have a limit for every number of the result. It follows from the standard analysis of rounding errors and from the size of the terms.</li>
+<li><strong>Half-precision chains</strong> have fixed limits: for the feed-forward network 2% for the whole result and 3% for a single number, relative to the largest one.</li>
+<li><strong>Factorizations</strong> are multiplied back. L·U has to give A again.</li>
+<li><strong>Iterative solvers</strong> are judged by what is left of the original equation, not by the number of steps.</li>
+</ul>
+<p>A limit is never changed after a failed run. If the arithmetic is not good enough, the arithmetic has to change.</p></article><nav class="pager" aria-label="Reading order"><a class="prev" href="../chaining/"><small>Previous</small>Chaining operators</a><a class="next" href="../memory/"><small>Next</small>Fitting into 48 KB</a></nav><footer>MIMD Dataflow is an independent research project by <a href="/">Lingzhi Yang</a>, Stony Brook University. Cerebras, CSL and the Cerebras SDK belong to Cerebras Systems, which is not involved in this project. Vitis is a trademark of AMD.</footer></main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="l2"><a href="#three-choices-written-down">Three choices, written down</a></li><li class="l2"><a href="#a-sum-that-looks-right-and-is-wrong">A sum that looks right and is wrong</a></li><li class="l2"><a href="#numbers-that-do-not-fit">Numbers that do not fit</a></li><li class="l2"><a href="#ranges-are-part-of-the-interface">Ranges are part of the interface</a></li><li class="l2"><a href="#how-errors-are-judged">How errors are judged</a></li></ul></aside>
+</div>
+<script src="../../docs-assets/docs.js"></script>
+</body>
+</html>
