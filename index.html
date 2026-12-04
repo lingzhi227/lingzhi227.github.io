@@ -59,7 +59,7 @@
           <a class="stage" href="gpu-wafer/" aria-label="Open the project page"><canvas id="handoff" role="img" aria-label="A GPU reads a prompt, its state moves to an accelerator, and the accelerator writes the answer"></canvas></a>
           <div class="entry-content">
             <h4 class="entry-title"><a href="gpu-wafer/">Disaggregated Inference: a GPU Reads, an Accelerator Writes</a></h4>
-            <p class="entry-meta">Distributed systems · LLM inference · Newest project</p>
+            <p class="entry-meta">Distributed systems · LLM inference</p>
             <ul class="entry-description project-points">
               <li>AI agents read long prompts and write short answers. A GPU reads fast but writes slowly for one user. An accelerator with fast on-chip memory writes more than ten times faster.</li>
               <li>So an A100 reads, its KV cache moves, and the accelerator writes. GPT-OSS-20B with 8,000 tokens in and 1,000 out: <strong>1.0 s</strong> instead of <strong>6.1 s</strong> on the GPU alone, before the transfer.</li>
@@ -71,10 +71,10 @@
         <div class="feature" id="project-csl">
           <a class="stage" href="csl-llm-sdk/" aria-label="Open the project page"><canvas id="wafer" width="877" height="566" role="img" aria-label="Animation of one token passing through GPT-OSS-20B on a wafer"></canvas></a>
           <div class="entry-content">
-            <h4 class="entry-title"><a href="csl-llm-sdk/">LLM Serving on a New AI Accelerator</a></h4>
-            <p class="entry-meta">AI accelerators · LLM inference · CSL-LLM-SDK, open source</p>
+            <h4 class="entry-title"><a href="csl-llm-sdk/">CSL-LLM-SDK: LLM Serving on a Wafer-Scale AI Accelerator</a></h4>
+            <p class="entry-meta">AI accelerators · LLM inference</p>
             <ul class="entry-description project-points">
-              <li>Five open models, from the kernels to the chat service, each complete on one wafer-scale chip, the Cerebras CS-3.</li>
+              <li>Five open models, from the kernels to the chat service, each complete on one chip, the Cerebras CS-3.</li>
               <li>GPT-OSS-20B writes <strong>2,199 to 3,192 tokens/s</strong> for one user, and 1,632 after a 130,000-token prompt. An A100 with vLLM writes about 200.</li>
               <li>The KV cache, speculative decoding and the token loop all stay on the chip.</li>
             </ul>
