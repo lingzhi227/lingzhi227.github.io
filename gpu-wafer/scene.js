@@ -1,9 +1,9 @@
 /* One request on GPUs and a wafer, in three arrangements.
-     today    the GPU reads, its KV cache crosses the network between two laboratories, the wafer writes
-     direct   Phase 1: both machines on one RDMA link, the cache streams over while the GPU is still reading
-     split    Phase 2: several GPUs keep the KV cache, the wafer computes what does not grow, small messages go both ways for every token
+     today    Phase 1: the GPU reads, its KV cache crosses the network between two laboratories, the wafer writes
+     direct   Phase 2: both machines on one RDMA link, the cache streams over while the GPU is still reading
+     split    Phase 3: several GPUs keep the KV cache, the wafer computes what does not grow, small messages go both ways for every token
    Handoff.scene(canvas, {mode, onState, loop, from}) -> play, pause, finish      Handoff.figure(element, {...}) -> the scene with the two texts below it
-   Reading and writing of GPT-OSS-20B run 10 times slower than measured (8,000 tokens in 0.52 s, 200 tokens in 0.097 s); transfers are not to scale, and Phase 2 is a drawing.
+   Reading and writing of GPT-OSS-20B run 10 times slower than measured (8,000 tokens in 0.52 s, 200 tokens in 0.097 s); transfers and Phase 3 are not to scale.
    The wafer comes from ../csl-llm-sdk/wafer.js. Its KV cache is drawn where the engine keeps it (CSL-LLM-SDK models/gptoss20b/gen/wafer.py, segs): 44 page rows beside every
    region, the nearest ones first, region after region; brightness is how full a row is. The GPUs are symbols; an A100 uses five of six places for memory. */
 (() => {

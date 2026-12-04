@@ -19,7 +19,7 @@
   <script src="site.js?v=20261204-2" defer></script>
   <script src="csl-llm-sdk/wafer.js?v=20261204-2" defer></script>
   <script src="mimd-dataflow/grid.js" defer></script>
-  <script src="gpu-wafer/scene.js?v=20261204-4" defer></script>
+  <script src="gpu-wafer/scene.js?v=20261204-5" defer></script>
   <script src="features.js?v=20261204-3" defer></script>
 </head>
 <body>
@@ -61,9 +61,10 @@
             <h4 class="entry-title"><a href="gpu-wafer/">Disaggregated Inference: a GPU Reads, an Accelerator Writes</a></h4>
             <p class="entry-meta">Distributed systems · LLM inference</p>
             <ul class="entry-description project-points">
-              <li>AI agents read long prompts and write short answers. A GPU reads fast but writes slowly for one user. An accelerator with fast on-chip memory writes more than ten times faster.</li>
-              <li>So an A100 reads, its KV cache moves, and the accelerator writes. GPT-OSS-20B with 8,000 tokens in and 1,000 out: <strong>1.0 s</strong> instead of <strong>6.1 s</strong> on the GPU alone, before the transfer.</li>
-              <li>Next: a direct RDMA link, and then a KV cache that stays in the GPUs.</li>
+              <li>AI agents read long prompts and write short answers. A GPU reads fast but writes slowly for one user. An accelerator with fast on-chip memory writes more than ten times faster. So each does its part.</li>
+              <li><strong>The state moves.</strong> An A100 reads the prompt, its KV cache crosses the network, and the accelerator continues with the same 200 tokens that it writes alone. Prompts up to 32,000 tokens, real machines.</li>
+              <li><strong>A direct link.</strong> GPT-OSS-20B with 8,000 tokens in and 1,000 out: <strong>1.0 s</strong> instead of <strong>6.1 s</strong> on the GPU alone. Both machines are measured, the link is calculated.</li>
+              <li><strong>The KV cache stays in GPU memory.</strong> Four users with 64,000 tokens each get <strong>579 tokens/s</strong> instead of <strong>106</strong> on four A100 alone. The GPUs and the network are real, and a clock with measured times stands in for the accelerator.</li>
             </ul>
             <div class="entry-links"><a class="resource-link" href="gpu-wafer/">Project page</a></div>
           </div>

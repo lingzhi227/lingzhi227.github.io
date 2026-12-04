@@ -24,7 +24,11 @@ With the local server running, `tools/previews/make.sh` renders the two images t
 
 ## GPU and wafer page
 
-`gpu-wafer/` introduces the newest project: the design with the recorded run, a table against each machine alone, and the two next phases. `scene.js` draws the three arrangements and the texts below them, `answers.js` holds the recorded prompt and answer. The numbers of the table: GPUs, runs g1-oss-40-001 and s1-qwen-4x40-002 (vLLM 0.19); CS-3, run v2-001 for GPT-OSS-20B and int-run-001 for Qwen3.8-27B. Phases 1 and 2 are drawings.
+`gpu-wafer/` introduces the newest project in three phases, each with the design and its results. `scene.js` draws the three arrangements and the texts below them, `answers.js` holds the recorded prompt and answer. Where the numbers come from:
+
+- Phase 1: run v2-001 on a CS-3 and the relay of 4 December 2026.
+- Phase 2: GPUs, runs g1-oss-40-001 and s1-qwen-4x40-002 (vLLM 0.19); CS-3, run v2-001 for GPT-OSS-20B and int-run-001 for Qwen3.8-27B. The link is calculated with 100 Gb/s, layer by layer.
+- Phase 3: run x2-run-001 (several users) and s1-oss-40-003, s1-qwen-4x40-001 (GPUs alone). The wafer is a clock with times measured on a CS-3. The table of the predictions: g4a-001, g4b-001, x4-run-001, x2-run-001.
 
 ## CSL-LLM-SDK page
 

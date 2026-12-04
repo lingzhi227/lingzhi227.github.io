@@ -3,25 +3,46 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A GPU reads, a wafer writes: disaggregated inference</title>
-<meta name="description" content="Disaggregated inference on a GPU and a Cerebras CS-3: the GPU reads the prompt, its KV cache moves, the wafer writes the answer. Measured against a GPU alone and a wafer alone.">
+<meta name="description" content="Disaggregated inference on a GPU and a Cerebras CS-3: the GPU reads the prompt, its KV cache moves, the wafer writes the answer. Three phases with their results: the state moves, a direct link, and a KV cache that stays in the GPUs.">
 <link rel="canonical" href="https://lingzhi227.github.io/gpu-wafer/">
 <meta property="og:title" content="A GPU reads, a wafer writes"><meta property="og:description" content="Disaggregated inference on a GPU and a Cerebras CS-3, measured against each of them alone."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/gpu-wafer/preview.png">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <script src="../theme.js"></script>
-<link rel="stylesheet" href="../csl-llm-sdk/style.css?v=20261204-3"><link rel="stylesheet" href="style.css?v=20261204-6">
+<link rel="stylesheet" href="../csl-llm-sdk/style.css?v=20261204-3"><link rel="stylesheet" href="style.css?v=20261204-9">
 </head>
 <body>
-<header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#demo">Design</a><a href="#results">Results</a><a href="#next">Next</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
+<header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#phase1">Phase 1</a><a href="#phase2">Phase 2</a><a href="#phase3">Phase 3</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
 <main>
-<section class="hero" id="demo">
+<section class="hero" id="phases">
   <h1>A GPU reads, a wafer writes</h1>
-  <p class="lead">Disaggregated inference for AI agents: one request, and each machine does the part it is fast at.</p>
-  <div id="today"></div>
-  <p class="small">GPT-OSS-20B, recorded on 4 December 2026. Reading and writing are shown 10 times slower than measured; the transfer between the two laboratories, 37 seconds, is shortened. Reading speed: vLLM. The text is from the Python language reference (&copy; Python Software Foundation), with three access codes hidden in it.</p>
+  <p class="lead">Disaggregated inference for AI agents: one request, and each machine does the part it is fast at. Three phases, each with its results.</p>
+  <table class="phases stack"><thead><tr><th>Phase</th><th>What crosses the network</th><th>Result</th><th>How it was measured</th></tr></thead><tbody>
+  <tr><td data-l="Phase"><a href="#phase1">1. The wafer continues for the GPU</a></td><td data-l="What crosses the network">The KV cache, once</td><td data-l="Result">The same 200 tokens as when the wafer reads the prompt itself</td><td data-l="How it was measured">A real A100 and a real CS-3, in two laboratories</td></tr>
+  <tr><td data-l="Phase"><a href="#phase2">2. A direct link</a></td><td data-l="What crosses the network">The KV cache, while the GPU is still reading</td><td data-l="Result">An answer of 1,000 tokens in <b>1.0 s</b> instead of 6.1 s on the GPU alone (GPT-OSS-20B), or <b>4.7 s</b> instead of 17.4 s (Qwen3.8-27B)</td><td data-l="How it was measured">Both machines measured, the link calculated</td></tr>
+  <tr><td data-l="Phase"><a href="#phase3">3. The KV cache stays in the GPUs</a></td><td data-l="What crosses the network">Small messages, for every token</td><td data-l="Result">Four users with 64,000 tokens each: <b>579 tokens/s</b> for each instead of 106 on the GPUs alone (GPT-OSS-20B)</td><td data-l="How it was measured">Real GPUs and a real network; a clock with the times of a CS-3 takes the place of the wafer</td></tr>
+  </tbody></table>
 </section>
 
-<section id="results">
-  <h2>Alone, each machine is slow at one half</h2>
+<section id="phase1">
+  <p class="phase">Phase 1</p>
+  <h2>The wafer continues for the GPU</h2>
+  <p>A GPU in California reads the prompt. Its KV cache goes over the network to a wafer in Illinois, and the wafer writes the answer.</p>
+  <div id="today"></div>
+  <h3 class="many-title">It writes exactly what it would write alone</h3>
+  <table class="stack nums same"><thead><tr><th>Prompt</th><th>KV cache</th><th>Network</th><th>Loading on the wafer</th><th>The wafer then writes</th><th>Same tokens as the wafer alone</th></tr></thead><tbody>
+  <tr><td data-l="Prompt">85 tokens</td><td data-l="KV cache">4 MB</td><td data-l="Network">3.6 s</td><td data-l="Loading on the wafer">22 s</td><td data-l="The wafer then writes">2,119 tokens/s</td><td data-l="Same tokens as the wafer alone">200 of 200</td></tr>
+  <tr><td data-l="Prompt">8,000 tokens</td><td data-l="KV cache">200 MB</td><td data-l="Network">37 s</td><td data-l="Loading on the wafer">21 s</td><td data-l="The wafer then writes">2,043 tokens/s</td><td data-l="Same tokens as the wafer alone">200 of 200</td></tr>
+  <tr><td data-l="Prompt">32,000 tokens</td><td data-l="KV cache">790 MB</td><td data-l="Network">135 s</td><td data-l="Loading on the wafer">24 s</td><td data-l="The wafer then writes">1,818 tokens/s</td><td data-l="Same tokens as the wafer alone">200 of 200</td></tr>
+  </tbody></table>
+  <p class="small">GPT-OSS-20B, 4 December 2026. The cache travels as files through a third computer, and the loader always fills the whole cache memory of the wafer (3.4 GB), so these two times say nothing about a direct link. A cache of 130,000 tokens, saved from the wafer and loaded again, also continues with the same 200 tokens. The animation shows the prompt of 8,000 tokens: reading and writing are 10 times slower than measured, network and loading are shortened. The text is from the Python language reference (&copy; Python Software Foundation), with three access codes hidden in it.</p>
+</section>
+
+<section id="phase2">
+  <p class="phase">Phase 2</p>
+  <h2>A direct link</h2>
+  <p>The GPU and the wafer stand side by side, with one RDMA link between them. The KV cache streams over while the GPU is still reading, and the slow trip in the middle is gone.</p>
+  <div id="direct"></div>
+  <h3 class="many-title">Alone, each machine is slow at one half</h3>
   <p class="only-phone">Time for an answer of 1,000 tokens: <span style="color:#3b86d6">reading</span> + <span style="color:#c97a12">writing</span></p>
   <div class="scroll"><table class="cmp"><thead><tr><th></th><th>Reads</th><th>Writes</th><th>Time for an answer of 1,000 tokens: <span style="color:#3b86d6">reading</span> + <span style="color:#c97a12">writing</span></th></tr></thead><tbody>
   <tr class="model"><th colspan="4">GPT-OSS-20B <span>after a text of 8,000 tokens</span></th></tr>
@@ -33,25 +54,37 @@
   <tr class=""><td>Wafer alone: one CS-3</td><td class="slow">1,640 tokens/s</td><td class="fast">568 tokens/s</td><td><span class="bar2"><i style="width:67.9%"></i><i style="width:6.0%"></i><b>21.8 s</b></span></td></tr>
   <tr class="both"><td>GPUs read, wafer writes</td><td class="fast">11,100 tokens/s</td><td class="fast">568 tokens/s</td><td><span class="bar2"><i style="width:10.0%"></i><i style="width:6.0%"></i><b>4.7 s</b></span></td></tr>
   </tbody></table></div>
-  <p class="small">Measured with one conversation at a time. GPUs: A100 with 40 GB, vLLM without speculative decoding. CS-3: CSL-LLM-SDK with speculative decoding; Qwen3.8-27B writes at 568 tokens/s after 40,000 tokens. The time to move the KV cache is left out: Phase 1 removes it. For GPT-OSS-20B the CS-3 really continued from the GPU&rsquo;s state. For Qwen3.8-27B the last row is put together from the two above it.</p>
+  <p class="small">Reading and writing are measured with one conversation at a time. The link is calculated: at 100 Gb/s the last part of the cache arrives less than 0.02 s after the last token is read. GPUs: A100 with 40 GB, vLLM without speculative decoding. CS-3: CSL-LLM-SDK with speculative decoding; Qwen3.8-27B writes at 568 tokens/s after 40,000 tokens. For GPT-OSS-20B the CS-3 really continued from the GPU&rsquo;s state. For Qwen3.8-27B the last row is put together from the two above it. With 32,000 tokens one A100 reads GPT-OSS-20B only as fast as the wafer does, so longer prompts need more GPUs.</p>
 </section>
 
-<section id="next">
-  <p class="phase">Next: Phase 1</p>
-  <h2>One direct RDMA link</h2>
-  <p>The GPU and the wafer stand side by side. The KV cache streams over while the GPU is still reading, and the slow trip in the middle is gone.</p>
-  <div id="direct"></div>
-</section>
-
-<section id="phase2">
-  <p class="phase">Next: Phase 2</p>
+<section id="phase3">
+  <p class="phase">Phase 3</p>
   <h2>The KV cache stays in the GPUs</h2>
-  <p>The KV cache grows with every token, so it stays in the memory of more GPUs. The wafer keeps only what does not grow. Today the cache takes 36 percent of the wafer for GPT-OSS-20B. With this area free, a large model needs fewer wafers.</p>
+  <p>Coding agents carry long contexts. In public traces of 2.4 million calls, the median prompt has 55,000 tokens for GitHub Copilot and 132,000 for Claude Code and Codex. The KV cache grows with every token, so it stays in the memory of more GPUs. The wafer computes what does not grow, and its free memory can hold a part of the cache.</p>
   <div id="split"></div>
+  <h3 class="many-title">Long conversations, each with 64,000 tokens of context</h3>
+  <table class="many"><thead><tr><th>Tokens/s for each user</th><th>Four A100 alone</th><th>One wafer and four A100</th></tr></thead><tbody>
+  <tr class="model"><th colspan="3">GPT-OSS-20B</th></tr>
+  <tr><td>4 users</td><td><span class="bar1"><i style="width:13.2%"></i><b>106</b></span></td><td><span class="bar1 w"><i style="width:72.0%"></i><b>579</b></span></td></tr>
+  <tr><td>8 users</td><td><span class="bar1"><i style="width:11.2%"></i><b>90</b></span></td><td><span class="bar1 w"><i style="width:39.9%"></i><b>321</b></span></td></tr>
+  <tr><td>16 users</td><td><span class="bar1"><i style="width:9.6%"></i><b>77</b></span></td><td><span class="bar1 w"><i style="width:17.7%"></i><b>142</b></span></td></tr>
+  <tr class="model"><th colspan="3">Qwen3.8-27B</th></tr>
+  <tr><td>1 user</td><td><span class="bar1"><i style="width:8.3%"></i><b>67</b></span></td><td><span class="bar1 w"><i style="width:31.0%"></i><b>249</b></span></td></tr>
+  <tr><td>4 users</td><td><span class="bar1"><i style="width:6.8%"></i><b>55</b></span></td><td><span class="bar1 w"><i style="width:22.4%"></i><b>180</b></span></td></tr>
+  </tbody></table>
+  <p class="small">The GPUs, their kernels and the messages between two machines are real: A100 with 40 GB at NERSC. The wafer is not connected: a clock takes its place and repeats the times measured on a CS-3, and it is assumed that the wafer can serve several users in turn. GPUs alone: vLLM. For the one user of Qwen3.8-27B only one A100 stands beside the wafer. For GPT-OSS-20B alone, one card was measured, and each card serves a quarter of the users. Nothing in this table uses speculative decoding. The advantage shrinks with more users, because then the memory of the GPUs sets the speed.</p>
+  <h3 class="many-title">Predicted first, then measured</h3>
+  <p>The time of every run was calculated from the single parts (one GPU kernel, one message, one step of the wafer) and written down before the run started.</p>
+  <table class="stack nums"><thead><tr><th>Test</th><th>Runs</th><th>Median error</th><th>Largest error</th></tr></thead><tbody>
+  <tr><td data-l="Test">One user, 64,000 and 130,000 tokens, links with up to 1 ms of extra delay</td><td data-l="Runs">224</td><td data-l="Median error">0.2%</td><td data-l="Largest error">1.5%</td></tr>
+  <tr><td data-l="Test">One user, 57,000 to 130,000 tokens, one or four GPUs</td><td data-l="Runs">480</td><td data-l="Median error">0.5%</td><td data-l="Largest error">2.0%</td></tr>
+  <tr><td data-l="Test">1 to 64 users with 64,000 tokens each</td><td data-l="Runs">436</td><td data-l="Median error">0.3%</td><td data-l="Largest error">9.0%</td></tr>
+  </tbody></table>
+  <p class="small">A question to the KV cache and its answer, 12 KB each way, take 11 microseconds between the memories of two machines, and 20 microseconds from GPU to GPU with the answer written by the GPU.</p>
 </section>
 </main>
 <footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University. The wafer side is <a href="../csl-llm-sdk/">CSL-LLM-SDK</a>.</p>This research used resources of the Argonne Leadership Computing Facility, a U.S. Department of Energy (DOE) Office of Science user facility at Argonne National Laboratory, supported by the Office of Science of the U.S. DOE under Contract No. DE-AC02-06CH11357, and of the National Energy Research Scientific Computing Center (NERSC), a U.S. DOE Office of Science user facility. This is an independent academic project, not a Cerebras or NVIDIA product.</footer>
-<script src="../csl-llm-sdk/wafer.js?v=20261204-2"></script><script src="scene.js?v=20261204-4"></script><script src="answers.js?v=20261204-3"></script>
+<script src="../csl-llm-sdk/wafer.js?v=20261204-2"></script><script src="scene.js?v=20261204-5"></script><script src="answers.js?v=20261204-3"></script>
 <script>
 Handoff.figure(document.getElementById('today'), { mode: 'today', label: 'A GPU reads the text, its KV cache moves over a long network, and the wafer writes the answer', steps: [['The GPU reads', '15,400 tokens/s<br>NVIDIA A100 at NERSC, California'], ['Its KV cache moves', '200 MB in 37 seconds<br>over the network between two laboratories'], ['The wafer writes', '2,043 tokens/s<br>Cerebras CS-3 at Argonne, Illinois']] });
 Handoff.figure(document.getElementById('direct'), { mode: 'direct', label: 'The GPU and the wafer are connected directly, and the KV cache streams over while the GPU reads', steps: [['The GPU reads', 'and sends on what it has read'], ['The KV cache streams over', '200 MB need 16 milliseconds at 100 Gb/s'], ['The wafer writes', 'as soon as the last token is read']] });
