@@ -6,7 +6,7 @@
 <meta name="description" content="Complete LLMs written by hand in CSL, each running on a single Cerebras CS-3: GPT-OSS-20B at 2,199 to 3,192 tokens per second, with the KV cache and the token loop on the wafer.">
 <link rel="canonical" href="https://lingzhi227.github.io/csl-llm-sdk/">
 <meta property="og:title" content="CSL-LLM-SDK: whole language models on one Cerebras wafer">
-<meta property="og:description" content="Three complete LLMs, written by hand in CSL, each on a single CS-3.">
+<meta property="og:description" content="Five complete LLMs, written directly in CSL, each on a single CS-3.">
 <meta property="og:image" content="https://lingzhi227.github.io/csl-llm-sdk/wafer.gif"><meta property="og:type" content="website">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
 <main>
 <section class="hero">
   <h1>Whole language models on one wafer</h1>
-  <p class="lead">CSL-LLM-SDK is LLM inference for the Cerebras wafer-scale engine, written by hand in CSL. Three complete models each run on a single CS-3. The weights, the KV cache and the loop that produces tokens all stay on the chip.</p>
+  <p class="lead">CSL-LLM-SDK is LLM inference for the Cerebras wafer-scale engine, written directly in CSL. Five complete models each run on a single CS-3. The weights, the KV cache and the loop that produces tokens all stay on the chip.</p>
   <dl class="facts">
     <div><dt>GPT-OSS-20B, short prompts</dt><dd>2,199&ndash;3,192 <small>tokens/s</small></dd></div>
     <div><dt>After a 130,000-token prompt</dt><dd>1,632 <small>tokens/s</small></dd></div>
@@ -49,7 +49,7 @@
   <h2>Speed at long contexts</h2>
   <p>Decoding speed after prompts of different lengths, one conversation at a time.</p>
   <figure class="chart"><div id="legend" class="legend"></div><div id="line"></div><div id="tip" class="tip" hidden></div>
-  <figcaption>All three use speculative decoding on the wafer, which never changes the output. GPT-OSS-20B and DeepSeek-V2-Lite are measured on real documents with a question at the end; the short-prompt point is a chat question. Qwen3.8-27B stops at 44,352 tokens, where its on-chip memory is full.</figcaption></figure>
+  <figcaption>Three of the five models; the two newest are in the table below. All use speculative decoding on the wafer, which never changes the output. GPT-OSS-20B and DeepSeek-V2-Lite are measured on real documents with a question at the end; the short-prompt point is a chat question. Qwen3.8-27B stops at 44,352 tokens, where its on-chip memory is full.</figcaption></figure>
   <details><summary>Show the numbers</summary><div class="scroll"><table id="nums"></table></div></details>
 </section>
 
@@ -66,13 +66,14 @@
 
 <section id="models">
   <h2>Models</h2>
-  <div class="scroll"><table class="models"><thead><tr><th>Model</th><th>Kind</th><th>Context</th><th>State</th></tr></thead><tbody>
-  <tr><td>GPT-OSS-20B</td><td>Mixture of experts</td><td>131,072</td><td>Complete, released</td></tr>
-  <tr><td>Qwen3.8-27B</td><td>Linear and full attention</td><td>44,352</td><td>Complete, released</td></tr>
-  <tr><td>DeepSeek-V2-Lite</td><td>Latent attention, mixture of experts</td><td>163,840</td><td>Complete on a CS-3, release in preparation</td></tr>
-  <tr><td>Gemma 4 26B</td><td>Mixture of experts</td><td></td><td>First full run on a CS-3 in December 2026</td></tr>
-  <tr><td>Muse Glimmer 30B</td><td>Dense</td><td></td><td>Runs on the wafer without its attention cache so far</td></tr>
-  <tr><td>Qwen4-35B-A3B, Inkling 2 Mini</td><td>Mixture of experts</td><td></td><td>In development, not yet on hardware</td></tr>
+  <div class="scroll"><table class="models"><thead><tr><th>Model</th><th>Kind</th><th>Context</th><th>Tokens/s, short prompts</th><th>Tokens/s, long prompts</th><th>State</th></tr></thead><tbody>
+  <tr><td>GPT-OSS-20B</td><td>Mixture of experts</td><td>131,072</td><td>2,199–3,192</td><td>1,632 after 130K</td><td>Complete, released</td></tr>
+  <tr><td>Qwen3.8-27B</td><td>Linear and full attention</td><td>44,352</td><td>810–1,227</td><td>568 after 40K</td><td>Complete, released</td></tr>
+  <tr><td>DeepSeek-V2-Lite</td><td>Latent attention, mixture of experts</td><td>163,840</td><td>1,897–2,435</td><td>1,129 after 64K</td><td>Complete on a CS-3, release in preparation</td></tr>
+  <tr><td>Gemma 4 26B</td><td>Mixture of experts</td><td>131,508</td><td>1,546–2,388</td><td>1,558 after 64K</td><td>Complete on a CS-3; answers checked up to 64,000 tokens, 130,000 in progress</td></tr>
+  <tr><td>Muse Glimmer 30B</td><td>Dense, with a drafter model on the same wafer</td><td>131,072</td><td>1,121–1,904</td><td>1,259 after 130K</td><td>Complete on a CS-3; chat service in testing</td></tr>
+  <tr><td>Inkling 2 Mini</td><td>Mixture of experts</td><td>1,024 so far</td><td>864–997</td><td></td><td>Runs on a CS-3; long context in development</td></tr>
+  <tr><td>Qwen4-35B-A3B</td><td>Mixture of experts, linear and sparse attention</td><td></td><td></td><td></td><td>In development, first layers checked on a CS-3</td></tr>
   </tbody></table></div>
 </section>
 

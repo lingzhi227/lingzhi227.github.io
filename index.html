@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Lingzhi Yang</title>
-  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University who writes LLM inference for dataflow hardware: three complete models in CSL, each on one Cerebras CS-3.">
+  <meta name="description" content="Lingzhi Yang is a PhD candidate at Stony Brook University who writes LLM inference for dataflow hardware: five complete models in CSL, each on one Cerebras CS-3.">
   <link rel="canonical" href="https://lingzhi227.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Lingzhi Yang">
-  <meta property="og:description" content="LLM inference for dataflow hardware: three complete models in CSL, each on one Cerebras CS-3.">
+  <meta property="og:description" content="LLM inference for dataflow hardware: five complete models in CSL, each on one Cerebras CS-3.">
   <meta property="og:url" content="https://lingzhi227.github.io/">
   <meta property="og:image" content="https://lingzhi227.github.io/assets/images/profile.jpg">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -44,7 +44,7 @@
     <section id="about" class="intro" aria-labelledby="name">
       <img class="portrait" src="assets/images/profile.jpg" alt="An observatory, Lingzhi Yang's GitHub profile image" width="138" height="138" fetchpriority="high">
       <p>I'm a PhD candidate in computational applied mathematics at <a href="https://www.stonybrook.edu/" target="_blank" rel="noopener noreferrer">Stony Brook University</a>. I write LLM inference for dataflow hardware, down to the kernels and the routes between processing elements.</p>
-      <p>On the Cerebras CS-3 systems at <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">Argonne National Laboratory</a> I have built three complete language models in CSL, each running on a single wafer. <a href="csl-llm-sdk/"><strong>See how it works</strong></a>.</p>
+      <p>On the Cerebras CS-3 systems at <a href="https://www.alcf.anl.gov/alcf-ai-testbed" target="_blank" rel="noopener noreferrer">Argonne National Laboratory</a> I have built five complete language models in CSL, each running on a single wafer. I spent two years learning CSL until I could write kernels in it on my own. Since September 2026 I write them together with coding agents, which I taught step by step, and development is much faster. <a href="csl-llm-sdk/"><strong>See how it works</strong></a>.</p>
       <p>I am now working on GPUs and dataflow accelerators that serve the same request, for long-horizon agents and their reinforcement learning. I also co-author papers on training such agents, and work with <a href="https://www.bnl.gov/compsci/" target="_blank" rel="noopener noreferrer">Brookhaven National Laboratory</a> on agents for scientific workflows.</p>
       <p><strong>I am looking for an internship in 2027</strong> on inference for dataflow hardware: <a href="mailto:lingzhi.yang@stonybrook.edu">lingzhi.yang@stonybrook.edu</a>.</p>
     </section>
@@ -67,8 +67,8 @@
           </div>
           <p class="entry-meta">AI accelerators · LLM inference</p>
           <ul class="entry-description project-points">
-            <li>Three complete models written by hand in <strong>CSL</strong>, each on a <strong>single CS-3</strong>, with weights, KV cache and token loop on the wafer.</li>
-            <li><strong>GPT-OSS-20B</strong>: <strong>2,199 to 3,192 tokens/s</strong> on short prompts, 1,632 tokens/s after a 130,000-token prompt. <strong>DeepSeek-V2-Lite</strong>: 1,897 to 2,435 tokens/s. <strong>Qwen3.8-27B</strong>: 810 to 1,227 tokens/s.</li>
+            <li>Five complete models written directly in <strong>CSL</strong>, each on a <strong>single CS-3</strong>, with weights, KV cache and token loop on the wafer.</li>
+            <li><strong>GPT-OSS-20B</strong>: <strong>2,199 to 3,192 tokens/s</strong> on short prompts, 1,632 tokens/s after a 130,000-token prompt. <strong>Gemma 4 26B</strong>: 1,546 to 2,388 tokens/s. <strong>DeepSeek-V2-Lite</strong>: 1,897 to 2,435 tokens/s. <strong>Muse Glimmer 30B</strong>: 1,121 to 1,904 tokens/s. <strong>Qwen3.8-27B</strong>: 810 to 1,227 tokens/s.</li>
             <li>Speculative decoding on the wafer, an OpenAI-compatible chat service, and token-by-token checks against a reference model.</li>
           </ul>
         </div>
