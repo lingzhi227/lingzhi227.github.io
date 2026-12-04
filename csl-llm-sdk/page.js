@@ -9,6 +9,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   b.textContent = run ? 'Pause' : 'Play'; b.onclick = () => { run = !run; b.textContent = run ? 'Pause' : 'Play'; };
   paint(); requestAnimationFrame(tick);
 })();
+/* the two views: the whole wafer, or one layer */
+(() => {
+  const bs = [...document.querySelectorAll('[data-view]')]; let fig;
+  bs.forEach(b => { b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); const one = b.dataset.view === 'layer'; $('.wafer').hidden = one; $('#layer').hidden = !one; if (one && !fig) fig = LayerFigure.mount($('#layer div')); else if (fig) fig.draw(); }; });
+})();
 /* replay of a recorded answer (models/gptoss20b/evidence/service-acceptance/chat1.txt, turn 2) */
 (() => {
   const TEXT = "Provide function and explanation.\n\n```python\ndef merge_sorted_lists(a, b):\n    \"\"\"\n    Merge two already‑sorted lists `a` and `b` into a single sorted list.\n    The function runs in O(len(a)+len(b)) time and uses O(len(a)+len(b)) extra space.\n\n    Parameters\n    ----------\n    a : list\n        First sorted list.\n    b : list\n        Second sorted list.\n\n    Returns\n    -------\n    list\n        A new list containing all elements from `a` and `b` in sorted order.\n    \"\"\"\n    i, j = 0, 0          # indices for a and b\n    merged = []\n\n    # Walk through both lists, picking the smaller current element each time\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # One list may have leftovers; extend the result with them\n    if i < len(a):\n        merged.extend(a[i:])\n    if j < len(b):\n        merged.extend(b[j:])\n\n    return merged\n```\n\n**Explanation**\n\nThe function uses two pointers (`i` for list `a`, `j` for list `b`).  \nAt each step it compares the current elements and appends the smaller one to the result, then advances the corresponding pointer.  \nWhen one list is exhausted, the remaining elements of the other list are already sorted, so we simply append them.  \nThis linear‑time merge is the core of algorithms like merge sort.", TOK = 348, SECS = 0.154;

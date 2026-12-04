@@ -4,7 +4,7 @@ A static academic homepage for **https://lingzhi227.github.io/**.
 
 ## Content
 
-The introduction is followed by three switchable sections: Highlights, Research, and Software. Highlights contains the selected systems projects, with measured results only. Research contains five papers, followed by BioWorkflow-Gym, BioWorkflow-Bench, and both FPGA projects. Software lists the four existing repositories. All content is in `index.html`; visual styles are in `styles.css`. `features.js` runs the live pictures of the highlights. `site.js` handles accessible tabs, fragment navigation, and author expansion. Without JavaScript, all three sections remain visible. There is no contact-links footer.
+Four switchable sections: Highlights, Research, Software and About. Highlights is what a visitor sees first; the introduction of the person is in About. Highlights contains the selected systems projects, with measured results only. Research contains five papers, followed by BioWorkflow-Gym, BioWorkflow-Bench, and both FPGA projects. Software lists the four existing repositories. All content is in `index.html`; visual styles are in `styles.css`. `features.js` runs the live pictures of the highlights. `site.js` handles accessible tabs, fragment navigation, and author expansion. Without JavaScript, all three sections remain visible. There is no contact-links footer.
 
 ## Light and dark
 
@@ -24,11 +24,11 @@ With the local server running, `tools/previews/make.sh` renders the two images t
 
 ## GPU and wafer page
 
-`gpu-wafer/` introduces the newest project. `scene.js` draws the handover, `answers.js` holds the recorded answers of run v2-001, and `page.js` the demo and the two charts; the comments name the runs. The page shows measured results only.
+`gpu-wafer/` introduces the newest project: the design with the recorded run, a table against each machine alone, and the two next phases. `scene.js` draws the three arrangements and the texts below them, `answers.js` holds the recorded prompt and answer. The numbers of the table: GPUs, runs g1-oss-40-001 and s1-qwen-4x40-002 (vLLM 0.19); CS-3, run v2-001 for GPT-OSS-20B and int-run-001 for Qwen3.8-27B. Phases 1 and 2 are drawings.
 
 ## CSL-LLM-SDK page
 
-`csl-llm-sdk/` is one page: the table of models (newest model first), the animation, the replay, and the speeds at long contexts. `wafer.js` draws the animation, `page.js` the replay and the chart. The numbers come from the `results.md` and `README.md` files of the models; the comment above the numbers in `page.js` says which run. To render the GIF again, from `csl-llm-sdk/`:
+`csl-llm-sdk/` is one page: the table of models (newest model first), the animation, the replay, and the speeds at long contexts. `wafer.js` draws the whole wafer, `layer.js` one layer step by step (also used on the GPU and wafer page), `page.js` the replay and the chart. The numbers come from the `results.md` and `README.md` files of the models; the comment above the numbers in `page.js` says which run. To render the GIF again, from `csl-llm-sdk/`:
 
 ```sh
 node tools/make_gif.js 780 | ffmpeg -y -f rawvideo -pix_fmt rgb24 -s 780x504 -r 20 -i - -vf "split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none" wafer.gif

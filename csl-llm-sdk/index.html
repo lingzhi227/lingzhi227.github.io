@@ -10,7 +10,7 @@
 <meta property="og:image" content="https://lingzhi227.github.io/csl-llm-sdk/wafer.gif"><meta property="og:type" content="website">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <script src="../theme.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261204-3"><link rel="stylesheet" href="layer.css">
 </head>
 <body>
 <header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#models">Models</a><a href="#speed">Speed</a><a href="#long">Long contexts</a><a href="https://github.com/lingzhi227/CSL-LLM-SDK">GitHub</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
@@ -30,6 +30,7 @@
 </section>
 
 <section id="wafer-view">
+  <div class="views" role="group" aria-label="View"><button type="button" data-view="wafer" aria-pressed="true">Whole wafer</button><button type="button" data-view="layer" aria-pressed="false">Inside one layer</button></div>
   <figure class="wafer">
     <div class="stage"><canvas id="wafer" width="1170" height="755" role="img" aria-label="Animation of one token passing through GPT-OSS-20B on the wafer: four regions hold the layers, and pools at both ends hold the KV cache"></canvas>
       <span class="lab" style="left:9.5%;top:21%">KV cache</span><span class="lab" style="left:9.5%;top:73.5%">KV cache</span><span class="lab" style="left:90.5%;top:21%">KV cache</span><span class="lab" style="left:90.5%;top:73.5%">KV cache</span>
@@ -38,6 +39,7 @@
     <div class="bar"><button id="play" type="button">Pause</button><p id="step" aria-live="off"></p></div>
     <figcaption>One token passes through GPT-OSS-20B, about 10,000 times slower than on the CS-3. The layout is to scale: 840,000 processing elements, each small square about 15 &times; 15 of them, each sweep six layers. Weights, KV cache and the loop that picks the next token stay on the chip. The host only starts a turn and reads the answer.</figcaption>
   </figure>
+  <figure id="layer" hidden><div></div><figcaption>One of the four regions with its KV cache, to scale and about 300,000 times slower than on the CS-3. Layers with a blue frame have full attention; the others look at the last 128 tokens. The times of the blocks are measured, and so is the cache step with full attention; with the sliding window it is calculated from the block. The smaller steps are divided by eye, and the four chosen experts are an example.</figcaption></figure>
 </section>
 
 <section id="speed">
@@ -56,5 +58,5 @@
 </section>
 </main>
 <footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University.</p>This research used resources of the Argonne Leadership Computing Facility, a U.S. Department of Energy (DOE) Office of Science user facility at Argonne National Laboratory, supported by the Office of Science of the U.S. DOE under Contract No. DE-AC02-06CH11357. This is an independent academic project, not a Cerebras product.</footer>
-<script src="wafer.js"></script><script src="page.js"></script>
+<script src="wafer.js?v=20261204-2"></script><script src="layer.js"></script><script src="page.js?v=20261204-3"></script>
 </body></html>

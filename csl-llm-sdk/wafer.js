@@ -32,11 +32,11 @@
     if (u > 0.8 && u < 0.98) g = Math.max(g, 0.9 * bump(ai - (1 - (u - 0.8) / 0.16), 0.13));
     return clamp(g);
   }
-  function draw(ctx, w, h, t) {
+  function draw(ctx, w, h, t) { // t in seconds, or null for a wafer that does nothing
     const k = Math.min(w / W, h / H), ox = (w - W * k) / 2, oy = (h - H * k) / 2;
     const rect = (x, y, a, b) => ctx.fillRect(ox + x * k, oy + y * k, a * k, b * k);
     ctx.globalAlpha = 1; ctx.fillStyle = mix(BG, BG, 0); ctx.fillRect(0, 0, w, h);
-    const phase = (t % LOOP) / LOOP * 4, cur = Math.floor(phase) % 4, u = phase - Math.floor(phase);
+    const phase = t === null ? 0 : (t % LOOP) / LOOP * 4, cur = t === null ? -1 : Math.floor(phase) % 4, u = phase - Math.floor(phase);
     regions.forEach((r, n) => {
       const on = n === cur;
       for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
@@ -61,5 +61,5 @@
     let s = STEPS[0]; STEPS.forEach(x => { if (u >= x.at) s = x; });
     return { region: cur, step: s.text, u };
   }
-  root.Wafer = { W, H, LOOP, draw };
+  root.Wafer = { W, H, LOOP, draw, R, P, GAP, OFF, regions };
 })(typeof module !== 'undefined' ? module.exports : window);
