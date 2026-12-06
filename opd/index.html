@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-training for reasoning and agents: on-policy distillation, RL, self-evolving agents</title>
+<meta name="description" content="Lingzhi Yang: post-training of language models for long-horizon reasoning and agents. On-policy distillation, reinforcement learning with verifiable rewards and self-evolving agents; one paper at AAAI 2027 and four under review at ICLR 2027.">
+<link rel="canonical" href="https://lingzhi227.github.io/opd/">
+<meta property="og:title" content="Post-training for reasoning and agents"><meta property="og:description" content="On-policy distillation, RL with verifiable rewards and self-evolving agents: where teacher feedback and policy updates should go."><meta property="og:type" content="website"><meta property="og:image" content="https://lingzhi227.github.io/assets/images/paper-milestone.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../csl-llm-sdk/style.css?v=20261204-3"><link rel="stylesheet" href="style.css?v=20261205-1">
+</head>
+<body>
+<header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#papers">Papers</a><a href="#agents">Agents</a><a href="#systems">Systems</a><a href="#contact">Contact</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
+<main>
+<section class="hero" id="top">
+  <h1>Post-training for reasoning and agents</h1>
+  <p class="lead">On-policy distillation, reinforcement learning with verifiable rewards, and self-evolving agents. The common question: teacher feedback and policy updates are expensive, so where should they go? Five papers (one accepted at AAAI 2027, four under review at ICLR 2027), plus environments for agents that work for hours.</p>
+  <div class="scroll"><table class="qa stack"><thead><tr><th>Question</th><th>Method</th><th>Result</th><th>Paper</th></tr></thead><tbody>
+  <tr><td data-l="Question"><a href="#ma-opd">Which states of a long student trajectory need the teacher?</a></td><td data-l="Method">Apply the on-policy distillation loss only where the student stops progressing along verified teacher solutions</td><td data-l="Result"><b>+4.36</b> Avg@8 over full-trajectory OPD, with <b>0.41&times;</b> the teacher computation; 95.2% on ALFWorld</td><td data-l="Paper">AAAI 2027, Main Technical Track (accepted)</td></tr>
+  <tr><td data-l="Question"><a href="#cord">With 25% of the tokens supervised, how do we keep the full learning signal?</a></td><td data-l="Method">Pick complementary token corrections and weight them so that they reconstruct the dense mean update</td><td data-l="Result"><b>+1.2&ndash;1.3</b> points mean@16 and +1.0&ndash;2.3 pass@8 over the strongest baselines at matched GPU hours</td><td data-l="Paper">Under review at ICLR 2027</td></tr>
+  <tr><td data-l="Question"><a href="#vd-opd">How do we keep the teacher&rsquo;s useful uncertainty without its sensitivity to wording?</a></td><td data-l="Method">Ask the teacher under two wordings of the task; their shared probability mass is the target and its weight</td><td data-l="Result">Qwen3-1.7B-Base from <b>34.8% to 36.7%</b> Avg@8 against full EOPD, more robust to unseen prompts; no labels, no inference cost</td><td data-l="Paper">Under review at ICLR 2027</td></tr>
+  <tr><td data-l="Question"><a href="#ssl">Which rollouts should a policy update use?</a></td><td data-l="Method">Value each response by its Shapley contribution to the update direction of the whole group</td><td data-l="Result"><b>+0.49&ndash;0.62</b> points mean accuracy over the strongest alternative, training on 16 of 64 responses per prompt</td><td data-l="Paper">Under review at ICLR 2027</td></tr>
+  <tr><td data-l="Question"><a href="#ifr">Do self-evolving agents forget how to improve?</a></td><td data-l="Method">Replay frozen past agent states and keep improvement strategies that still work on them</td><td data-l="Result">Qwen3-32B: <b>+2.3</b> ALFWorld (unseen), +2.5 OfficeQA, +2.6 SealHard over the strongest controlled alternative</td><td data-l="Paper">Under review at ICLR 2027</td></tr>
+  </tbody></table></div>
+  <p class="role">I am a co-author of all five papers: I took part in the ideas and ran the experiments on multi-GPU systems. The numbers on this page are the ones reported in the papers.</p>
+</section>
+
+<section id="papers">
+  <h2>Papers</h2>
+
+  <article class="paper" id="ma-opd">
+    <figure><img src="../assets/images/paper-milestone.png" alt="Overview of Milestone-Aware On-Policy Distillation: verified teacher paths form semantic milestones, and teacher supervision goes to the earliest region where student progress stalls" width="1200" height="758" loading="lazy" decoding="async"></figure>
+    <div>
+      <p class="venue">AAAI 2027, Main Technical Track (accepted)</p>
+      <h3>Milestone-Aware On-Policy Distillation for Long-Horizon Reasoning</h3>
+      <p class="authors">Changyuan Lin, Xueru Bai, Haoliang Zhang, <b>Lingzhi Yang</b>, Tianxiang Xu, Yiqi Wang, Xander Zhang</p>
+      <ul>
+        <li>On long derivations, useful teacher corrections cluster around semantic stalls. Local disagreement and step-error signals miss them.</li>
+        <li>Verified teacher solutions become a frozen geometry of milestones. The standard OPD loss is applied only to the earliest short region where the student&rsquo;s progress stalls. No milestone labels, no learned reward model, nothing added at test time.</li>
+        <li>Six math benchmarks: mean Avg@8 <b>+2.15</b> points over the strongest OPD method and <b>+4.36</b> over full-trajectory OPD, with <b>0.41&times;</b> the teacher-side computation. <b>95.2%</b> success on ALFWorld.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="paper" id="cord">
+    <figure><a href="https://openreview.net/pdf?id=JHUnaQnSCq" target="_blank" rel="noopener noreferrer"><img src="../assets/images/paper-cord-figure3.png" alt="CoRD framework: selecting complementary token corrections and reconstructing the mean update" width="1200" height="502" loading="lazy" decoding="async"></a></figure>
+    <div>
+      <p class="venue">Under review at ICLR 2027</p>
+      <h3><a href="https://openreview.net/forum?id=JHUnaQnSCq" target="_blank" rel="noopener noreferrer">CoRD: On-Policy Distillation via Correction Reconstruction</a></h3>
+      <p class="authors">Shaoke Fang, Meijia Chen, <b>Lingzhi Yang</b>, Saisai Hu, Jiayi, Chao Wang, Xander Zhang, Wenfei Wu</p>
+      <ul>
+        <li>Supervising fewer tokens can distort the collective signal, because corrections reinforce or cancel one another.</li>
+        <li>CoRD selects complementary token corrections in an output-head gradient representation and gives them signed weights that reconstruct the dense mean update in their span, with bounds on the approximation error.</li>
+        <li>Three students, six math benchmarks including MATH-500 and AIME 2024/2025, a 25% supervised-token budget: <b>+1.2&ndash;1.3</b> points macro mean@16 and <b>+1.0&ndash;2.3</b> pass@8 over the strongest baselines under matched GPU-hour caps.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="paper" id="vd-opd">
+    <figure><a href="https://openreview.net/pdf?id=uRLcqKPXl9" target="_blank" rel="noopener noreferrer"><img src="../assets/images/paper-view.png" alt="View-Decomposed On-Policy Distillation: the teacher is queried under two prompt views of the same student prefix" width="1200" height="463" loading="lazy" decoding="async"></a></figure>
+    <div>
+      <p class="venue">Under review at ICLR 2027</p>
+      <h3><a href="https://openreview.net/forum?id=uRLcqKPXl9" target="_blank" rel="noopener noreferrer">View-Decomposed On-Policy Distillation for Robust Reasoning in Large Language Models</a></h3>
+      <p class="authors">Meijia Chen, Shangqing Shi, <b>Lingzhi Yang</b>, Zijun Tian, Bojun Li, Yufan Zou, Xander Zhang</p>
+      <ul>
+        <li>A frozen teacher scores the same student-generated prefix under two task-preserving wordings of the prompt. Their shared probability mass defines both the target and its weight, so alternatives that both views support survive and disagreement is damped.</li>
+        <li>No answer labels during distillation, no extra cost at inference.</li>
+        <li>Six math benchmarks: Qwen3-1.7B-Base from <b>34.8% to 36.7%</b> macro Avg@8 against full EOPD, with better robustness to unseen prompts. The gains stay at 1.4 and 1.2 points under two-view and total-FLOPs controls.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="paper" id="ssl">
+    <figure><a href="https://openreview.net/pdf?id=4XXzK2ixu4" target="_blank" rel="noopener noreferrer"><img src="../assets/images/paper-shapley.png" alt="Shapley-guided rollout selection: each response is valued by its contribution to the group's update direction" width="1200" height="532" loading="lazy" decoding="async"></a></figure>
+    <div>
+      <p class="venue">Under review at ICLR 2027</p>
+      <h3><a href="https://openreview.net/forum?id=4XXzK2ixu4" target="_blank" rel="noopener noreferrer">Shapley-Guided Rollout Selection for Reinforcement Learning with Verifiable Rewards</a></h3>
+      <p class="authors">Zhiming Lin, Kai Zhao, <b>Lingzhi Yang</b>, Saisai Hu, Qirui Tu, JiaLi, Chen Rongru, Xander Zhang</p>
+      <ul>
+        <li>Cutting the cost of RLVR by training on fewer responses risks losing signal that reward statistics alone cannot see.</li>
+        <li>Each response is valued by its average marginal contribution to recovering the group&rsquo;s learning direction, measured on compact token-score representations. The selected responses go to the existing policy optimizer unchanged.</li>
+        <li>Three language models, seven math benchmarks including GSM8K, MATH500 and AIME24/25: <b>+0.49&ndash;0.62</b> points mean accuracy over the strongest alternative when 16 of 64 responses per prompt are used.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="paper" id="ifr">
+    <figure><a href="https://openreview.net/pdf?id=eIJH6HV9LZ" target="_blank" rel="noopener noreferrer"><img src="../assets/images/paper-forgetting.png" alt="Improvement Function Replay: frozen historical agent states test candidate improvement strategies" width="1200" height="343" loading="lazy" decoding="async"></a></figure>
+    <div>
+      <p class="venue">Under review at ICLR 2027</p>
+      <h3><a href="https://openreview.net/forum?id=eIJH6HV9LZ" target="_blank" rel="noopener noreferrer">Learning Not to Forget How to Improve: Meta-Forgetting in Self-Evolving Agents</a></h3>
+      <p class="authors">Jianfeng Chen, Meijia Chen, Yi Ge, Shuwen Zhou, Fengjiao Sheng, Yuxuan Fang, Shuhan Sun, Ruixin Li, <b>Lingzhi Yang</b>, Xander Zhang</p>
+      <ul>
+        <li>Rising task scores can hide that a self-evolving agent loses its ability to produce good updates of itself: meta-forgetting.</li>
+        <li>Improvement Function Replay revisits a small set of frozen past agent states and keeps strategy updates that gain on current problems while limiting losses against fixed historical reference gains.</li>
+        <li>Five benchmarks, three frozen backbones. With Qwen3-32B: <b>+2.3</b> points unseen ALFWorld success, <b>+2.5</b> OfficeQA exact accuracy and <b>+2.6</b> SealHard accuracy over the strongest controlled alternative.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section id="agents">
+  <h2>Agents that work for hours</h2>
+  <p>Post-training for agents needs environments with long, verifiable tasks. At Brookhaven National Laboratory I built one and its benchmark, and I wrote an RL pipeline for tool-using agents.</p>
+  <div class="cards">
+    <div><h3><a href="https://github.com/lingzhi227/BioWorkflow-Gym" target="_blank" rel="noopener noreferrer">BioWorkflow-Gym</a></h3><p>An environment in which agents build and run verifiable bioinformatics workflows (Galaxy, peer-reviewed IWC workflows), on the NERSC supercomputer.</p><p><b>50 rollouts at a time</b>, 1.5&ndash;2 hours each. Skill evolution without weight updates raised the score from <b>33 to 51 out of 100</b>.</p></div>
+    <div><h3><a href="https://github.com/lingzhi227/Extended-BioAgentBench" target="_blank" rel="noopener noreferrer">BioWorkflow-Bench</a></h3><p>A benchmark of branching workflows with verifiable outputs, built from real public data with Docker and Conda reference pipelines.</p><p><b>71 new tasks</b> in six domains, workflows up to depth 8 with 16 or more command-line tools.</p></div>
+    <div><h3><a href="https://github.com/lingzhi227/Qwen3.5-reinforcement-learning" target="_blank" rel="noopener noreferrer">RL pipeline for tool-using agents</a></h3><p>Trajectories from a strong model, filtering, full-parameter SFT, then GRPO with rule-based rewards.</p><p>Runs on four A100 GPUs with DeepSpeed ZeRO-3.</p></div>
+  </div>
+</section>
+
+<section id="systems">
+  <h2>The systems side</h2>
+  <p>Rollouts and teacher queries are inference, so post-training is only as fast as the serving underneath it. I also work on that layer:</p>
+  <ul>
+    <li><b>vLLM:</b> found the allocation that blocked CUDA graphs for hybrid linear-attention models (Gated DeltaNet). With the fix, Qwen3.5-27B on four V100s went from <b>5 to 44 tokens/s</b> (<a href="https://github.com/vllm-project/vllm/pull/38964" target="_blank" rel="noopener noreferrer">PR 38964</a>, closed because upstream had restructured the code).</li>
+    <li><b>GPU kernels:</b> a fused CUDA kernel for attention over a 131,072-token KV cache, <b>4.6 times faster</b> than my PyTorch version in a CUDA graph (296 against 1,366 &micro;s for one layer on an A100).</li>
+    <li><b>Disaggregated inference:</b> one request split between GPUs and an AI accelerator, each doing the part it is fast at (<a href="../gpu-wafer/">results</a>).</li>
+  </ul>
+</section>
+
+<section id="contact">
+  <h2>Contact</h2>
+  <p class="contact">Lingzhi Yang, PhD candidate in Computational Applied Mathematics, Stony Brook University. Available for a research internship from early 2027 through September 2027.</p>
+  <p class="contact"><a href="mailto:lingzhi.yang@stonybrook.edu">lingzhi.yang@stonybrook.edu</a> &middot; <a href="https://github.com/lingzhi227" target="_blank" rel="noopener noreferrer">github.com/lingzhi227</a> &middot; <a href="../">homepage</a></p>
+</section>
+</main>
+<footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University. Paper figures and numbers are from the papers. The NERSC work used resources of the National Energy Research Scientific Computing Center, a U.S. DOE Office of Science user facility.</p></footer>
+</body></html>
