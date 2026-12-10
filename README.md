@@ -59,3 +59,7 @@ Publication thumbnails are genuine overview-figure screenshots from the five sup
 The profile image is the owner's existing public GitHub avatar. Roboto is self-hosted under the SIL Open Font License; see `assets/fonts/OFL.txt`.
 
 Layout inspiration: [Matthew Y. C. Cheung's homepage](https://matthewyccheung.github.io/) and the Highlights / Research / Software organization of [Qiayuan Liao's homepage](https://qiayuanl.github.io/). The implementation is a lightweight static site; no Jekyll build or third-party JavaScript is required.
+
+## Jetson VLM page
+
+`jetson-vlm/` is one page about the vision-language model on a Jetson Orin Nano against NVIDIA's TensorRT-Edge-LLM: the race of the two stacks, the headline table, then decode, time to first token, the nine answer checks and how it was measured. `scene.js` draws the race (also on the homepage card) and the decode step, `answers.js` holds the 64 recorded answer tokens of each stack, `charts.js` the six charts, each with its numbers in a table. Every number comes from `docs/report.md` and `results/` of https://github.com/lingzhi227/jetson-vlm (measured 9 and 10 December 2026, both stacks in the same session).

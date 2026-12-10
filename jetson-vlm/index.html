@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jetson VLM: a vision-language model on an edge chip, without the vendor's libraries</title>
+<meta name="description" content="Qwen3-VL-2B on an NVIDIA Jetson Orin Nano 8 GB, run through my own quantizer, layout passes and CUDA operators: 93.5 tokens/s against 67.4 for NVIDIA TensorRT-Edge-LLM, and the first token in 161.9 ms against 165.4.">
+<link rel="canonical" href="https://lingzhi227.github.io/jetson-vlm/">
+<meta property="og:title" content="Jetson VLM: a vision-language model on an edge chip, without the vendor's libraries"><meta property="og:description" content="Qwen3-VL-2B on a 25 W Jetson board with my own operators: 93.5 tokens/s against 67.4 for NVIDIA TensorRT-Edge-LLM."><meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../csl-llm-sdk/style.css?v=20261204-3"><link rel="stylesheet" href="style.css?v=20261209-1">
+</head>
+<body>
+<header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#race">Race</a><a href="#decode">Decode</a><a href="#first-token">First token</a><a href="#answers">Answers</a><a href="https://github.com/lingzhi227/jetson-vlm">GitHub</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
+<main>
+<section class="hero" id="race">
+  <h1>Jetson VLM: a Vision-Language Model on an Edge Chip, Without the Vendor&rsquo;s Libraries</h1>
+  <p class="meta">Edge AI &middot; LLM inference &middot; Kernels</p>
+  <p class="links"><a class="resource-link" href="https://github.com/lingzhi227/jetson-vlm"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16A10.8 10.8 0 0 1 12 6.18c.96 0 1.92.13 2.82.38 2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.1v3.08c0 .3.21.65.78.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub</a><a class="resource-link" href="https://github.com/lingzhi227/jetson-vlm/blob/main/docs/report.md">Report</a></p>
+  <p class="lead">Qwen3-VL-2B (image and question in, answer out) on an NVIDIA Jetson Orin Nano 8 GB (25 W), run through my own quantizer, layout passes and CUDA operators, the way an NPU vendor&rsquo;s toolchain would do it; NVIDIA&rsquo;s own deployment stack, TensorRT-Edge-LLM 0.12.1, is the bar.</p>
+  <figure>
+    <div class="stage"><canvas id="edge-race" role="img" aria-label="The same camera frame and question go to two stacks on the same board. Ours: vision encoder 84.4 ms, first token at 161.9 ms, then 93.5 tokens per second. NVIDIA TensorRT-Edge-LLM: vision encoder 84.6 ms, first token at 165.4 ms, then 67.4 tokens per second. Each writes its own answer, 64 tokens."></canvas></div>
+    <div class="bar"><button id="race-play" type="button">Pause</button><p>The clock shows real milliseconds, shown 8x slower than real time. Each lane prints its own answer, token by token.</p></div>
+    <details><summary>Show the two answers</summary><div class="answers"><div><h3>Ours</h3><p>This is a photograph of a woman and a dog on a beach at sunset. The image captures a warm, affectionate moment between the two, with the sun setting over the ocean. The woman, with long, dark hair, is sitting on the sand, smiling and looking at the dog. She is wearing a pl</p></div><div><h3>NVIDIA TensorRT-Edge-LLM</h3><p>This is a photograph of a woman and her dog on a sandy beach at sunset. The woman is sitting on the sand, smiling and looking at the dog. The dog is sitting on the sand, looking back at the woman. The dog is wearing a harness. The woman is wearing a plaid shirt. The dog</p></div></div><p class="note">Both stop after 64 new tokens.</p></details>
+  </figure>
+  <div class="scroll"><table class="head stack"><thead><tr><th>Stack</th><th>Weights</th><th>Time to first token</th><th>Decode</th><th>Decode vs floor</th></tr></thead><tbody>
+  <tr><td data-l="Stack">NVIDIA TensorRT-Edge-LLM 0.12.1, default</td><td data-l="Weights">INT4 AWQ, FP16 LM head</td><td data-l="Time to first token">167.9 ms</td><td data-l="Decode">53.8 tokens/s</td><td data-l="Decode vs floor">about 72% of its 13.4 ms floor</td></tr>
+  <tr><td data-l="Stack">NVIDIA TensorRT-Edge-LLM 0.12.1</td><td data-l="Weights">INT4 AWQ, INT4 LM head</td><td data-l="Time to first token">165.4 ms</td><td data-l="Decode">67.4 tokens/s</td><td data-l="Decode vs floor">59% of 8.8 ms</td></tr>
+  <tr class="ours"><td data-l="Stack">Ours</td><td data-l="Weights">INT4 RTN, INT4 LM head</td><td data-l="Time to first token">161.9 ms</td><td data-l="Decode">93.5 tokens/s</td><td data-l="Decode vs floor">82% of 8.8 ms</td></tr>
+  <tr><td data-l="Stack">Ours, INT8 vision option</td><td data-l="Weights">vision W8A8 except block 0</td><td data-l="Time to first token">135.3 ms</td><td data-l="Decode">93.3 tokens/s</td><td data-l="Answer">the answer keeps the content; 31 of 64 tokens equal</td></tr>
+  </tbody></table></div>
+  <p class="note">Same board, same session, same request: one 448 x 448 image, &ldquo;Describe this image.&rdquo;, 210 input tokens. Time to first token runs from a decoded RGB frame and the prompt in memory to the first token on the host, median of 20 (TensorRT: llm_bench with one output token). The ranges do not overlap: TensorRT 164.1&ndash;166.9 ms, ours 161.4&ndash;162.3 ms. Decode is the time per generated token: TensorRT&rsquo;s per-round timer and our back-to-back step. On the host clock it is 14.9 ms for TensorRT and 10.60 ms for ours, with a sync per token.</p>
+</section>
+
+<section id="decode">
+  <h2>Decode: 0.89 GB read for every token</h2>
+  <p>Every new token reads all the weights again. At the measured 101.1 GB/s, 0.89 GB take 8.8 ms: no stack that reads the same 0.89 GB per token can go below that on this board. Our step takes 10.69 ms.</p>
+  <figure>
+    <div class="stage"><canvas id="edge-stream" role="img" aria-label="One decode step: the weights stream from memory, each 32-bit word of 4-bit weights is unpacked in registers and goes straight into a tensor-core input. 0.89 GB are read for every token; at 101.1 GB/s that takes 8.8 ms, and our step takes 10.69 ms."></canvas></div>
+    <figcaption>A schematic of one decode step, slowed down. The times are real; the counter fills at our average rate, 0.89 GB in 10.69 ms, and inside the step some operators read faster than others.</figcaption>
+  </figure>
+  <figure class="chart" id="decode-steps"><h3>Decode speed, change by change</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Tokens per second for one request. TensorRT-Edge-LLM: 67.4 with its INT4 LM head, 53.8 with its default FP16 LM head. The floor: 0.89 GB read at 101.1 GB/s for every token.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Step</th><th>Tokens/s</th></tr></thead><tbody>
+    <tr><td>Our start, driven by PyTorch</td><td>57.3</td></tr><tr><td>One CUDA Graph per token</td><td>78.4</td></tr><tr><td>Cheaper 4-bit unpacking</td><td>83.2</td></tr><tr><td>Matrix-vector products on the tensor cores</td><td>89.8</td></tr><tr><td>Residual + RMSNorm with all loads in flight</td><td>93.5</td></tr>
+    <tr><td>TensorRT-Edge-LLM, default (FP16 LM head)</td><td>53.8</td></tr><tr><td>TensorRT-Edge-LLM (INT4 LM head)</td><td>67.4</td></tr><tr><td>Memory-bandwidth floor (8.8 ms)</td><td>113.6</td></tr>
+    </tbody></table></div></details></figure>
+  <figure class="chart" id="bandwidth"><h3>Share of the memory bandwidth each matrix reaches</h3><div class="legend"></div><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Each matrix-vector product of a decode step, as a share of the measured DRAM bandwidth, 101.1 GB/s. qkv: the attention&rsquo;s queries, keys and values; o_proj: the attention output; gate_up and down: the MLP; lm_head: the output layer over the vocabulary.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Matrix</th><th>First version (v1)</th><th>Tensor-core version (v4)</th></tr></thead><tbody>
+    <tr><td>qkv</td><td>76.1%</td><td>90.0%</td></tr><tr><td>o_proj</td><td>66.9%</td><td>78.1%</td></tr><tr><td>gate_up</td><td>67.4%</td><td>92.8%</td></tr><tr><td>down</td><td>73.1%</td><td>84.4%</td></tr><tr><td>lm_head</td><td>70.4%</td><td>96.7%</td></tr>
+    </tbody></table></div></details></figure>
+</section>
+
+<section id="first-token">
+  <h2>Time to first token</h2>
+  <p>Before the first token, the vision encoder turns the frame into image tokens, and the prefill runs the language model over the whole prompt.</p>
+  <figure class="chart" id="ttft-steps"><h3>GPU time from the vision encoder to the first token, change by change</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>One request, the GPU time in milliseconds. TensorRT-Edge-LLM: the sum of its GPU phases.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Step</th><th>ms</th></tr></thead><tbody>
+    <tr><td>Transformers + PyTorch FP16</td><td>291.8</td></tr><tr><td>First path on our kernels</td><td>198.3</td></tr><tr><td>LayerNorm kernel and a tile per shape</td><td>177.4</td></tr><tr><td>Standalone runtime, fused residual + RMSNorm</td><td>175.5</td></tr><tr><td>Vision GEMMs tuned against TensorRT&rsquo;s compiled kernels, RoPE fused</td><td>165.4</td></tr><tr><td>Prefill GEMM output through shared memory</td><td>163.4</td></tr><tr><td>SiLU fused into the gate_up GEMM</td><td>162.4</td></tr><tr><td>Request inputs on the GPU, no host wait</td><td>161.1</td></tr><tr><td>TensorRT-Edge-LLM GPU phases</td><td>166.1</td></tr>
+    </tbody></table></div></details></figure>
+  <figure class="chart" id="phases"><h3>Where the time goes</h3><div class="legend"></div><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>GPU time of the two phases, in milliseconds. Our second phase includes the LM head.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Stack</th><th>Vision encoder</th><th>Prefill</th></tr></thead><tbody>
+    <tr><td>Ours</td><td>84.4 ms</td><td>78.4 ms (prefill and LM head)</td></tr><tr><td>NVIDIA TensorRT-Edge-LLM</td><td>84.6 ms</td><td>81.5 ms</td></tr>
+    </tbody></table></div></details></figure>
+  <figure class="chart" id="gemm"><h3>One vision GEMM: fc2, 784 x 1024 x 4096</h3><div class="legend"></div><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Ours keeps FP32 sums, TensorRT FP16. BK is the depth of a tile along the summed dimension; the stages are tiles loaded ahead of the one being multiplied.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Kernel</th><th>&micro;s</th></tr></thead><tbody>
+    <tr><td>Ours, same tile as TensorRT</td><td>790</td></tr><tr><td>Ours, BK 64, 3 stages</td><td>714</td></tr><tr><td>Ours, epilogue loads issued together</td><td>645</td></tr><tr><td>TensorRT-Edge-LLM</td><td>614</td></tr>
+    </tbody></table></div></details></figure>
+  <figure class="chart" id="image-tokens"><h3>Time to first token against image tokens</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Ours, for frames of different sizes. Attention over all patches grows quadratically with their number.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Image tokens</th><th>Time to first token</th></tr></thead><tbody>
+    <tr><td>100</td><td>115.4 ms</td></tr><tr><td>192</td><td>150.1 ms</td></tr><tr><td>196</td><td>161.2 ms</td></tr><tr><td>294</td><td>237.7 ms and 238.4 ms</td></tr><tr><td>300</td><td>238.0 ms</td></tr><tr><td>588</td><td>499.1 ms</td></tr>
+    </tbody></table></div></details></figure>
+</section>
+
+<section id="answers">
+  <h2>Same answers as the PyTorch model</h2>
+  <p>Ours against Transformers running the same 4-bit weights, 64 new tokens for each image.</p>
+  <div class="scroll"><table class="cases stack"><thead><tr><th>Image</th><th>Size</th><th>Image tokens</th><th>Same tokens as the reference</th></tr></thead><tbody>
+  <tr><td data-l="Image">demo</td><td data-l="Size">448 x 448</td><td data-l="Image tokens">196</td><td data-l="Same tokens">64 of 64</td></tr>
+  <tr><td data-l="Image">demo</td><td data-l="Size">672 x 448</td><td data-l="Image tokens">294</td><td data-l="Same tokens">64 of 64</td></tr>
+  <tr><td data-l="Image">demo</td><td data-l="Size">448 x 672</td><td data-l="Image tokens">294</td><td data-l="Same tokens">identical to the end of the answer (62 tokens)</td></tr>
+  <tr><td data-l="Image">giant panda</td><td data-l="Size">320 x 320</td><td data-l="Image tokens">100</td><td data-l="Same tokens">identical to the end of the answer (4 tokens)</td></tr>
+  <tr><td data-l="Image">red panda</td><td data-l="Size">448 x 448</td><td data-l="Image tokens">196</td><td data-l="Same tokens">a near tie at token 49: the reference&rsquo;s top two choices differ by 0.016</td></tr>
+  <tr><td data-l="Image">ER diagram</td><td data-l="Size">896 x 672</td><td data-l="Image tokens">588</td><td data-l="Same tokens">identical to the end of the answer (14 tokens)</td></tr>
+  <tr><td data-l="Image">Grace Hopper</td><td data-l="Size">448 x 448</td><td data-l="Image tokens">196</td><td data-l="Same tokens">64 of 64</td></tr>
+  <tr><td data-l="Image">butterfly</td><td data-l="Size">512 x 384</td><td data-l="Image tokens">192</td><td data-l="Same tokens">64 of 64</td></tr>
+  <tr><td data-l="Image">Fuji</td><td data-l="Size">640 x 480</td><td data-l="Image tokens">300</td><td data-l="Same tokens">64 of 64</td></tr>
+  </tbody></table></div>
+  <p class="note">&ldquo;Identical to the end of the answer&rdquo; means that both choose the end-of-turn token at that point; the reference was run with a minimum length and forced past it.</p>
+</section>
+
+<section id="method">
+  <h2>How it was measured</h2>
+  <ul class="method">
+    <li>Both stacks ran on the same board, in the same session.</li>
+    <li>A profiler cross-check with one definition, from the first vision kernel to the first-token kernel: ours 161.5 ms against 166.9. Decode: 10.97 against 16.08 ms per token. The profiler slows TensorRT&rsquo;s decode by 8.4% and ours by 2.6%, so the table quotes the numbers without it.</li>
+    <li>Still borrowed: the causal attention of the prefill uses PyTorch&rsquo;s FlashAttention-2 kernel (2.8 ms); the tokenizer; and a setup step from Transformers that runs once per image size.</li>
+    <li>Frames must arrive at a size the processor keeps: both sides multiples of 32.</li>
+    <li>TensorRT&rsquo;s weights come from AWQ, ours from round-to-nearest. Neither was measured on an accuracy benchmark.</li>
+    <li>Peak GPU memory: ours 3.07 GiB, TensorRT&rsquo;s 2.54 GiB.</li>
+  </ul>
+</section>
+</main>
+<footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University. Code and report: <a href="https://github.com/lingzhi227/jetson-vlm">github.com/lingzhi227/jetson-vlm</a>.</p>This is an independent project, not an NVIDIA product.</footer>
+<script src="answers.js?v=20261209-1"></script><script src="scene.js?v=20261209-1"></script><script src="charts.js?v=20261209-1"></script>
+<script>
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, a = document.getElementById("edge-race"), b = document.getElementById("edge-stream"), button = document.getElementById('race-play');
+  const race = Edge.scene(a, { detail: true }), stream = Edge.stream(b);
+  let wanted = !still, seen = false;
+  const label = () => { button.textContent = wanted ? 'Pause' : 'Play'; };
+  button.onclick = () => { wanted = !wanted; wanted && seen ? race.play() : race.pause(); label(); };
+  if (still) { race.finish(); stream.finish(); }
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen && wanted ? race.play() : race.pause(); }, { threshold: .15 }).observe(a);
+  if (!still) new IntersectionObserver(([e]) => { e.isIntersecting ? stream.play() : stream.pause(); }, { threshold: .15 }).observe(b);
+  label();
+})();
+</script>
+</body></html>

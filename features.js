@@ -10,8 +10,10 @@
   let mode = 'broadcast';
   const grid = MIMD.grid(document.getElementById('grid'), { from: 2, onEnd: () => { mode = mode === 'broadcast' ? 'shift' : 'broadcast'; grid.set(mode); } });
   const handoff = Handoff.scene(document.getElementById('handoff'), { from: 5600 });
-  if (still) { grid.finish(); return; }
+  const edge = Edge.scene(document.getElementById('edge'), { from: 2800 });
+  if (still) { grid.finish(); edge.finish(); return; }
   seen(wafer, () => { cancelAnimationFrame(frame); last = 0; frame = requestAnimationFrame(tick); }, () => cancelAnimationFrame(frame));
   seen(document.getElementById('grid'), grid.play, grid.pause);
   seen(document.getElementById('handoff'), () => handoff.play(), () => handoff.pause());
+  seen(document.getElementById('edge'), () => edge.play(), () => edge.pause());
 })();

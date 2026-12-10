@@ -1,0 +1,27 @@
+/* Jetson VLM page, on top of ../csl-llm-sdk/style.css. Chart colours: the site's categorical slots, each with its own dark step. */
+:root{--ours:var(--s1);--trt:var(--s2);--vis:var(--s3);--pre:var(--s4);--old:#8e9aa3;--axis:#c2c2c2;--on-vis:#fff;--on-pre:#0b0b0b}
+:root[data-theme=dark]{--old:#6b767e;--axis:#474747;--on-vis:#fff;--on-pre:#fff}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;margin:26px 0 10px}
+.meta{color:var(--muted);font-size:15px;margin:0 0 12px}
+.links{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0 0 20px}
+.resource-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:1.25;font-weight:500;padding:5px 9px;border:1px solid var(--link);border-radius:2px;color:var(--link);text-decoration:none;white-space:nowrap}
+.resource-link:hover{background:var(--soft)}.resource-link svg{width:13px;height:13px;fill:currentColor}
+.stage{padding:0}.stage canvas{display:block;width:100%;height:auto}
+#edge-race{aspect-ratio:1100/560}#edge-stream{aspect-ratio:1100/430}
+.bar{flex-wrap:wrap}.bar p{color:var(--muted);font-size:14.5px;max-width:none}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.answers h3{font-size:15.5px}.answers p{font-size:15px;line-height:1.55;margin:0;max-width:none}
+.head td:first-child{font-weight:500}.head .ours td{font-weight:700}.head td:nth-child(n+3),.head th:nth-child(n+3){white-space:nowrap}.head td:last-child{white-space:normal}
+.note{color:var(--muted);font-size:14.5px;line-height:1.5;max-width:none;margin:12px 0 0}
+.chart{margin-top:30px}.chart>h3{margin:0 0 6px}.chart .plot{position:relative}
+.chart .band{fill:var(--soft);opacity:0}.chart .band.on{opacity:1}
+.chart .hit{fill:transparent;outline:none}.chart .hit:focus-visible{stroke:var(--link);stroke-width:2}
+.chart text.v{fill:var(--text);font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart text.ref{fill:var(--text);font-size:13.5px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart text.in{font-size:13.5px;font-weight:500}
+.chart text.name{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.legend i.box{width:11px;height:11px;border-radius:2px}
+.tip{z-index:2}.tip i{width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}.tip b{font-weight:700}
+.cases td:nth-child(2),.cases td:nth-child(3),.cases th:nth-child(2),.cases th:nth-child(3){white-space:nowrap}.cases td:nth-child(3),.cases th:nth-child(3){text-align:right;padding-right:28px}
+.method{padding-left:1.2em;max-width:none}.method li{margin:0 0 8px}
+@media(max-width:720px){.answers{grid-template-columns:1fr}}
+@media(max-width:720px){.stack,.stack tbody,.stack tr,.stack td{display:block;width:auto!important}.stack thead{display:none}.stack tr{border-bottom:1px solid var(--line);padding:11px 0}.stack td{border:0;padding:1px 0!important;text-align:left!important;white-space:normal!important}.stack td:first-child{font-weight:700;padding-bottom:4px!important}.stack td:not(:first-child)::before{content:attr(data-l) ': ';color:var(--muted);font-weight:400}}
