@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coral NPU Kernels: int8 operators for an open-source NPU and its matrix engine</title>
+<meta name="description" content="int8 matrix products and convolutions for Google's open-source Coral NPU, measured cycle by cycle on its RTL against the official kernels: convolution layers 34.8x faster, matrix products at 172.5 multiply-adds per cycle, 97% of what the matrix engine's load path allows.">
+<link rel="canonical" href="https://lingzhi227.github.io/coral-npu/">
+<meta property="og:title" content="Coral NPU Kernels: int8 operators for an open-source NPU and its matrix engine"><meta property="og:description" content="Convolution layers 34.8x faster than the official kernels, matrix products at 97% of what the matrix engine's load path allows, bit-exact."><meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../csl-llm-sdk/style.css?v=20261204-3"><link rel="stylesheet" href="style.css?v=20261210-1">
+</head>
+<body>
+<header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#race">Race</a><a href="#conv">Convolution</a><a href="#matrix-engine">Matrix engine</a><a href="#vector-unit">Vector unit</a><a href="https://github.com/lingzhi227/coral-npu">GitHub</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
+<main>
+<section class="hero" id="race">
+  <h1>Coral NPU Kernels: int8 Operators for an Open-Source NPU and Its Matrix Engine</h1>
+  <p class="meta">NPU &middot; Kernels &middot; Edge AI</p>
+  <p class="links"><a class="resource-link" href="https://github.com/lingzhi227/coral-npu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16A10.8 10.8 0 0 1 12 6.18c.96 0 1.92.13 2.82.38 2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.1v3.08c0 .3.21.65.78.54A11.25 11.25 0 0 0 12 .75Z"/></svg>GitHub</a><a class="resource-link" href="https://github.com/lingzhi227/coral-npu/blob/main/docs/report.md">Report</a></p>
+  <p class="lead">Google&rsquo;s <a href="https://github.com/google-coral/coralnpu">Coral NPU</a> is an open-source neural processing unit: a RISC-V core, a 128-bit vector unit, and an experimental matrix engine with 64 processing elements. I wrote int8 matrix products and convolutions for it and measured them cycle by cycle on its RTL, against the official kernels in the same repository, on the same inputs.</p>
+  <figure>
+    <div class="stage"><canvas id="coral-race" role="img" aria-label="One convolution layer, input 10 by 10 by 48, filter 4 by 4 by 48 by 48, SAME padding. The official kernel on the vector unit takes 1,578,351 cycles. Ours on the matrix engine packs the activations in 54,231 cycles, runs the matrix product in 33,171 and requantizes in 13,853: 101,369 cycles, 15.6 times fewer."></canvas></div>
+    <div class="bar"><button id="race-play" type="button">Pause</button><p>Both lanes run on the same cycle clock, shown at 100,000 cycles per second. Each fills its output feature map as it progresses.</p></div>
+  </figure>
+  <div class="scroll"><table class="head stack"><thead><tr><th>Kernel</th><th>Official kernel</th><th>Ours</th><th>Speedup</th><th>Limit of the hardware</th></tr></thead><tbody>
+  <tr class="ours"><td data-l="Kernel">int8 Conv2D, matrix engine, 12 layers</td><td data-l="Official kernel">0.61 MAC/cycle</td><td data-l="Ours">21.2 MAC/cycle</td><td data-l="Speedup">34.8x (15.6x to 136x)</td><td data-l="Limit">&nbsp;</td></tr>
+  <tr><td data-l="Kernel">int8 matrix product, matrix engine, 64 x 512 x 64</td><td data-l="Official kernel">7.42 (vector unit)</td><td data-l="Ours">172.5 MAC/cycle</td><td data-l="Speedup">23.2x</td><td data-l="Limit">177 with the output stores; 204.8 load bound; 256 peak</td></tr>
+  <tr><td data-l="Kernel">int8 matrix product, vector unit, 64 x 256 x 256</td><td data-l="Official kernel">7.41 MAC/cycle</td><td data-l="Ours">7.86 MAC/cycle</td><td data-l="Speedup">1.06x</td><td data-l="Limit">11.1, best instruction mix measured</td></tr>
+  </tbody></table></div>
+  <p class="note">MAC: one multiply-add. Every output is exact: matrix products against NumPy, convolutions against a NumPy model of TFLite&rsquo;s int8 convolution that equals the TFLM reference bit for bit. Cycles from the cycle-accurate Verilator model of the RTL at commit 1a274a0, read from the cycle counter around each call.</p>
+</section>
+
+<section id="conv">
+  <h2>Convolution: 34.8x the official kernel over 12 layers</h2>
+  <p>A convolution is a matrix product once the input windows are laid out as rows. The matrix engine wants each operand with the summed dimension first, so I transpose the windows with the engine&rsquo;s own tile path, reading 16-byte runs straight from the input tensor; padding reads a border filled with the input&rsquo;s zero point; the requantization is the official one. The nine official test layers, plus SAME padding and an 8-channel input.</p>
+  <figure class="chart" id="conv-speedup"><h3>Speedup per layer</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Cycles of the official kernel divided by ours. Input height x width x channels, filter height x width x output channels.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Input x filter, stride, padding</th><th>Multiply-adds</th><th>Official cycles</th><th>Our cycles</th><th>Speedup</th></tr></thead><tbody>
+    <tr><td>[1,10,10,48] x [48,4,4,48], 1, SAME</td><td>3,686,400</td><td>1,578,351</td><td>101,369</td><td>15.6x</td></tr>
+    <tr><td>[1,10,10,48] x [48,4,4,48], 1, VALID</td><td>1,806,336</td><td>903,672</td><td>53,206</td><td>17.0x</td></tr>
+    <tr><td>[1,10,10,48] x [16,4,4,48], 1, VALID</td><td>602,112</td><td>1,311,602</td><td>41,032</td><td>32.0x</td></tr>
+    <tr><td>[1,10,10,16] x [48,4,4,16], 1, VALID</td><td>602,112</td><td>1,300,985</td><td>25,814</td><td>50.4x</td></tr>
+    <tr><td>[1,10,10,48] x [48,4,4,48], 2, VALID</td><td>589,824</td><td>288,759</td><td>15,612</td><td>18.5x</td></tr>
+    <tr><td>[1,8,8,32] x [32,4,4,32], 1, VALID</td><td>409,600</td><td>759,619</td><td>15,647</td><td>48.5x</td></tr>
+    <tr><td>[1,8,8,16] x [48,4,4,16], 1, VALID</td><td>307,200</td><td>888,881</td><td>13,187</td><td>67.4x</td></tr>
+    <tr><td>[1,10,10,16] x [16,3,3,16], 1, SAME</td><td>230,400</td><td>3,563,719</td><td>26,127</td><td>136.4x</td></tr>
+    <tr><td>[1,10,10,16] x [16,4,4,16], 1, VALID</td><td>200,704</td><td>495,287</td><td>18,760</td><td>26.4x</td></tr>
+    <tr><td>[1,8,8,16] x [16,3,3,16], 1, VALID</td><td>82,944</td><td>1,470,906</td><td>10,767</td><td>136.6x</td></tr>
+    <tr><td>[1,8,8,8] x [16,3,3,8], 1, SAME</td><td>73,728</td><td>1,491,102</td><td>80,320</td><td>18.6x</td></tr>
+    <tr><td>[1,10,10,16] x [16,4,4,16], 2, VALID</td><td>65,536</td><td>169,430</td><td>6,311</td><td>26.8x</td></tr>
+    <tr><td>All 12</td><td>8,656,896</td><td>14,222,313</td><td>408,152</td><td>34.8x</td></tr>
+    </tbody></table></div></details></figure>
+  <p class="note">The official kernel has a fast path for 4 x 4 filters with 48 channels (about 2 multiply-adds per cycle); its other 4 x 4 paths reach 0.4 to 0.5 and 3 x 3 filters fall back to a generic path at about 0.06. Weight preparation is outside both timers, as in the official test.</p>
+  <figure class="chart" id="conv-split"><h3>Where our cycles go</h3><div class="legend"></div><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>These layers have 16 to 100 output pixels; half of our time is laying out the activations for the matrix engine. In a chain of layers, the previous layer can write its output in that layout directly.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Layer</th><th>Pack</th><th>Matrix product</th><th>Requantize</th></tr></thead><tbody>
+    <tr><td>[1,10,10,48] x [48,4,4,48], SAME</td><td>54,231</td><td>33,171</td><td>13,853</td></tr><tr><td>[1,10,10,48] x [48,4,4,48]</td><td>29,553</td><td>16,622</td><td>6,917</td></tr><tr><td>[1,10,10,48] x [16,4,4,48]</td><td>29,553</td><td>8,232</td><td>3,133</td></tr><tr><td>[1,8,8,32] x [32,4,4,32]</td><td>10,457</td><td>3,049</td><td>2,027</td></tr>
+    </tbody></table></div></details></figure>
+</section>
+
+<section id="matrix-engine">
+  <h2>Matrix engine: 97% of what its load path allows</h2>
+  <p>One instruction multiplies a 16 x 4 block by a 4 x 16 block into a 16 x 16 int32 tile, and a new one can start every 4 cycles: 256 multiply-adds per cycle. The operands come from vector registers, and only four int32 tiles exist, so the most reuse is a 32 x 32 block of the result: each step reads 256 bytes for 4,096 multiply-adds. A 128-byte load takes 10 cycles, which caps the engine at 204.8 per cycle; writing the int32 results lowers the cap to about 177 for a depth of 512.</p>
+  <figure>
+    <div class="stage"><canvas id="coral-block" role="img" aria-label="One 32 by 32 block. Each step loads 4 rows of A and 4 rows of B, 128 bytes each, in 10 cycles. The four tile products of the previous step, 4,096 multiply-adds in 16 cycles, run under those loads: 20 cycles per step, 204.8 multiply-adds per cycle."></canvas></div>
+    <div class="bar"><button id="block-play" type="button">Pause</button><p>A schematic of the measured schedule, one cycle every 55 ms.</p></div>
+  </figure>
+  <figure class="chart" id="vme-steps"><h3>One step, three schedules</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Measured on a loop of steps. Issuing the next step&rsquo;s loads before this step&rsquo;s tile products keeps the load path busy: 26 cycles per step become 20, the load bound.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Schedule</th><th>Cycles per step</th><th>MAC/cycle</th></tr></thead><tbody>
+    <tr><td>Load A, load B, then the 4 tile products</td><td>26</td><td>157.5</td></tr><tr><td>The same with two register buffers</td><td>26</td><td>157.5</td></tr><tr><td>Next step&rsquo;s loads before this step&rsquo;s products</td><td>20</td><td>204.8</td></tr>
+    </tbody></table></div></details></figure>
+  <figure class="chart" id="vme-limits"><h3>Matrix products against the limits</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>Multiply-adds per cycle. A shallow product (depth 256) writes its results more often: its bound is about 157.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>M x K x N</th><th>Official, vector unit</th><th>Ours, matrix engine</th><th>Speedup</th></tr></thead><tbody>
+    <tr><td>64 x 512 x 64</td><td>7.42</td><td>172.5</td><td>23.2x</td></tr><tr><td>128 x 256 x 128</td><td>7.38</td><td>151.0</td><td>20.5x</td></tr><tr><td>64 x 256 x 256</td><td>7.41</td><td>151.3</td><td>20.4x</td></tr><tr><td>32 x 256 x 32</td><td>4.79</td><td>142.4</td><td>29.7x</td></tr><tr><td>16 x 512 x 64 (16-row blocks)</td><td>7.42</td><td>130.9</td><td>17.6x</td></tr><tr><td>1 x 512 x 64 (16-row blocks)</td><td>7.39</td><td>9.0</td><td>1.2x</td></tr>
+    </tbody></table></div></details></figure>
+  <ul class="method">
+    <li>Two operand blocks share one 128-byte load: the engine accepts odd register bases, so the low 16 rows sit at v and the high 16 at v+1.</li>
+    <li>The results go straight from the tiles to memory, one row per instruction (6 cycles).</li>
+    <li>For 16 rows or fewer, a 16 x 64 block keeps all 64 processing elements busy: 85 becomes 131 multiply-adds per cycle.</li>
+    <li>The first operand is transposed with the engine itself, 16 rows in, 16 columns out: 35x faster than scalar code.</li>
+  </ul>
+</section>
+
+<section id="vector-unit">
+  <h2>Vector unit: what this core rewards</h2>
+  <p>On the vector unit, an exact int32 result costs a quarter of a micro-operation per multiply-add, so at most 12 per cycle; the best instruction mix I measured reaches 11.1. The official kernel reaches 7.40. Microbenchmarks of the core explained each step below; on this in-order core, fewer and larger instructions beat reusing loaded data.</p>
+  <figure class="chart" id="rvv-steps"><h3>Matrix product on the vector unit, version by version</h3><div class="plot"></div><div class="tip" hidden></div>
+    <figcaption>16 x 256 x 256, multiply-adds per cycle. A four-byte copy in C had been compiled into a vector load and a move back to a scalar register, which waits for the whole vector pipeline: a plain scalar load took the kernel from 4.58 to 6.91.</figcaption>
+    <details><summary>Show the numbers</summary><div class="scroll"><table class="nums"><thead><tr><th>Version</th><th>MAC/cycle</th></tr></thead><tbody>
+    <tr><td>4 x 16 tile, small instructions</td><td>2.85</td></tr><tr><td>B packed, 2 x 32 tile</td><td>4.58</td></tr><tr><td>A read with a scalar load</td><td>6.91</td></tr><tr><td>The whole k loop in assembly</td><td>7.16</td></tr><tr><td>1 x 64 tile, one whole-register load per k-pair</td><td>7.85</td></tr><tr><td>Official kernel</td><td>7.40</td></tr>
+    </tbody></table></div></details></figure>
+  <div class="scroll"><table class="facts stack"><thead><tr><th>Measured</th><th>Value</th><th>What it means for a kernel</th></tr></thead><tbody>
+  <tr><td data-l="Measured">Instructions issued</td><td data-l="Value">about 1.5 per cycle, scalar ones included</td><td data-l="Meaning">instruction count is a first-order cost</td></tr>
+  <tr><td data-l="Measured">Multiply and add latency</td><td data-l="Value">4 cycles; dispatch is in order</td><td data-l="Meaning">a dependent instruction must be far behind its producer</td></tr>
+  <tr><td data-l="Measured">Vector load</td><td data-l="Value">about 2 cycles + 1 per 16 bytes</td><td data-l="Meaning">few, large loads; small ones cost 3x per byte</td></tr>
+  <tr><td data-l="Measured">Multiply units</td><td data-l="Value">16 int8 multiply-adds per cycle</td><td data-l="Meaning">the int16 to int32 widening, not the multiplies, sets the limit</td></tr>
+  </tbody></table></div>
+  <p class="note">Result over the 32 test shapes: 1.04 to 1.07x the official kernel on large shapes, 1.45x when the output has 32 columns, and slower on matrix-vector products with depth 5 or less, where a tile&rsquo;s fixed cost dominates.</p>
+</section>
+
+<section id="method">
+  <h2>How it was measured</h2>
+  <ul class="method">
+    <li>The cycle-accurate Verilator model of the Coral NPU RTL (commit 1a274a0), 1 MB of instruction and 1 MB of data memory; the model is deterministic, so one run per shape is exact.</li>
+    <li>Official and ours run in the same program on the same inputs; the cycle counter is read around each call, after the last store is fenced.</li>
+    <li>Weights are prepared outside the timer, as in the official tests; laying out the activations is inside.</li>
+    <li>Every run is in the repository&rsquo;s log with the prediction written before it ran, including the ones that were wrong.</li>
+  </ul>
+</section>
+</main>
+<footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University. Code and report: <a href="https://github.com/lingzhi227/coral-npu">github.com/lingzhi227/coral-npu</a>.</p>This is an independent project, not a Google product.</footer>
+<script src="scene.js?v=20261210-1"></script><script src="charts.js?v=20261210-1"></script>
+<script>
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wire = (canvas, scene, button) => {
+    let wanted = !still, seen = false;
+    const label = () => { button.textContent = wanted ? 'Pause' : 'Play'; };
+    button.onclick = () => { wanted = !wanted; wanted && seen ? scene.play() : scene.pause(); label(); };
+    if (still) scene.finish();
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; seen && wanted ? scene.play() : scene.pause(); }, { threshold: .15 }).observe(canvas);
+    label();
+  };
+  const a = document.getElementById('coral-race'), b = document.getElementById('coral-block');
+  wire(a, Coral.race(a, { detail: true }), document.getElementById('race-play'));
+  wire(b, Coral.block(b), document.getElementById('block-play'));
+})();
+</script>
+</body></html>

@@ -22,7 +22,8 @@
   <script src="gpu-wafer/scene.js?v=20261204-5" defer></script>
   <script src="jetson-vlm/answers.js?v=20261209-1" defer></script>
   <script src="jetson-vlm/scene.js?v=20261209-1" defer></script>
-  <script src="features.js?v=20261209-1" defer></script>
+  <script src="coral-npu/scene.js?v=20261210-1" defer></script>
+  <script src="features.js?v=20261210-1" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -68,6 +69,19 @@
               <li>The answers equal the PyTorch model&rsquo;s token for token.</li>
             </ul>
             <div class="entry-links"><a class="resource-link" href="jetson-vlm/">Project page</a><a class="resource-link" href="https://github.com/lingzhi227/jetson-vlm" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
+          </div>
+        </div>
+        <div class="feature" id="project-coral">
+          <a class="stage" href="coral-npu/" aria-label="Open the project page"><canvas id="coral" role="img" aria-label="One convolution layer on the same NPU core: the official kernel takes 1,578,351 cycles, ours on the matrix engine 101,369, 15.6 times fewer"></canvas></a>
+          <div class="entry-content">
+            <h4 class="entry-title"><a href="coral-npu/">Coral NPU Kernels: int8 Operators for an Open-Source NPU and Its Matrix Engine</a></h4>
+            <p class="entry-meta">NPU &middot; Kernels &middot; Edge AI</p>
+            <ul class="entry-description project-points">
+              <li>Google&rsquo;s open-source Coral NPU: int8 matrix products and convolutions for its vector unit and its 64-PE matrix engine, measured cycle by cycle on its RTL against the official kernels, on the same inputs.</li>
+              <li>Convolution layers <strong>34.8x faster</strong> than the official kernels over 12 layers (15.6x to 136x), bit-exact with TFLite.</li>
+              <li>Matrix products at <strong>172.5 multiply-adds per cycle</strong>, 97% of what the engine&rsquo;s load path allows, 23x the official kernel.</li>
+            </ul>
+            <div class="entry-links"><a class="resource-link" href="coral-npu/">Project page</a><a class="resource-link" href="https://github.com/lingzhi227/coral-npu" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-github"></use></svg>GitHub</a></div>
           </div>
         </div>
         <div class="feature" id="project-gpu-wafer">

@@ -63,3 +63,18 @@ Layout inspiration: [Matthew Y. C. Cheung's homepage](https://matthewyccheung.gi
 ## Jetson VLM page
 
 `jetson-vlm/` is one page about the vision-language model on a Jetson Orin Nano against NVIDIA's TensorRT-Edge-LLM: the race of the two stacks, the headline table, then decode, time to first token, the nine answer checks and how it was measured. `scene.js` draws the race (also on the homepage card) and the decode step, `answers.js` holds the 64 recorded answer tokens of each stack, `charts.js` the six charts, each with its numbers in a table. Every number comes from `docs/report.md` and `results/` of https://github.com/lingzhi227/jetson-vlm (measured 9 and 10 December 2026, both stacks in the same session).
+
+## Coral NPU page
+
+`coral-npu/` presents int8 kernels for Google's open-source Coral NPU (repository `lingzhi227/coral-npu`). The page has four parts:
+
+- the race of one convolution layer, official kernel against ours;
+- the convolution results;
+- the matrix engine: block schedule animation and charts against the hardware limits;
+- the vector unit.
+
+Files:
+
+- `scene.js` draws `Coral.race` (also on the homepage) and `Coral.block`.
+- `charts.js` reuses the drawing functions of `jetson-vlm/charts.js` with this page's data.
+- Every number comes from `docs/report.md` of the coral-npu repository: cycle-accurate RTL model, commit 1a274a0.
