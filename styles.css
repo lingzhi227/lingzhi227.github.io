@@ -147,7 +147,7 @@ h2{font-size:28px;font-weight:500;line-height:1.3;letter-spacing:-.45px;margin-b
 .intro{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:44px;align-items:start}.intro::after{content:none}
 .intro .portrait{float:none;width:210px;height:210px;margin:5px 0 0}
 .intro .contact{display:flex;gap:26px;margin-top:20px}
-.feature{display:grid;grid-template-columns:460px minmax(0,1fr);gap:36px;align-items:center}
+.feature{display:grid;grid-template-columns:460px minmax(0,1fr);gap:36px;align-items:start}
 .stage{position:relative;display:block;aspect-ratio:3/2;background:#0d161e;border-radius:4px;overflow:hidden;margin-top:3px}
 .stage canvas{display:block}.stage #wafer{position:absolute;inset:0;margin:auto;width:100%;height:auto}.stage #grid{position:absolute;inset:0;margin:auto;width:66.67%;height:100%}
 .feature+.feature{margin-top:40px}.stage #handoff{position:absolute;inset:0;margin:auto;width:100%;height:auto;aspect-ratio:5/2}.stage #edge{position:absolute;inset:0;margin:auto;width:100%;height:auto;aspect-ratio:3/2}
