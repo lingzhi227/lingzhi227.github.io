@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSL-LLM-SDK: whole language models on one Cerebras wafer</title>
-<meta name="description" content="Five complete LLMs written directly in CSL, each running on a single Cerebras CS-3: GPT-OSS-20B at 2,199 to 3,192 tokens per second, with the KV cache and the token loop on the wafer.">
+<meta name="description" content="Seven complete LLMs written directly in CSL, each running on a single Cerebras CS-3: GPT-OSS-20B at 2,199 to 3,192 tokens per second, with the KV cache and the token loop on the wafer.">
 <link rel="canonical" href="https://lingzhi227.github.io/csl-llm-sdk/">
 <meta property="og:title" content="CSL-LLM-SDK: whole language models on one Cerebras wafer">
-<meta property="og:description" content="Five complete LLMs, written directly in CSL, each on a single CS-3.">
+<meta property="og:description" content="Seven complete LLMs, written directly in CSL, each on a single CS-3.">
 <meta property="og:image" content="https://lingzhi227.github.io/csl-llm-sdk/wafer.gif"><meta property="og:type" content="website">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <script src="../theme.js"></script>
-<link rel="stylesheet" href="style.css?v=20261204-3"><link rel="stylesheet" href="layer.css">
+<link rel="stylesheet" href="style.css?v=20261223-1"><link rel="stylesheet" href="layer.css">
 </head>
 <body>
 <header class="top"><a href="../">Lingzhi Yang</a><nav><a href="#models">Models</a><a href="#speed">Speed</a><a href="#long">Long contexts</a><a href="https://github.com/lingzhi227/CSL-LLM-SDK">GitHub</a><button type="button" class="theme-toggle" data-theme-button aria-label="Switch to dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4 9 9 0 1 0 20.6 14.2Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button></nav></header>
 <main>
 <section class="hero" id="models">
   <h1>Whole language models on one wafer</h1>
-  <p class="lead">An inference engine for large language models, from the kernels to the chat service. Five models run complete on a single Cerebras CS-3, and two are on the way.</p>
+  <p class="lead">An inference engine for large language models, from the kernels to the chat service. Seven models run complete on a single Cerebras CS-3.</p>
   <div class="scroll"><table class="models"><thead><tr><th>Model</th><th>Model release</th><th>Tokens/s, short prompts</th><th>Tokens/s, long prompts</th><th>Context</th><th>Kind</th><th>On the CS-3</th></tr></thead><tbody>
-  <tr><td>Qwen4-35B-A3B</td><td>Dec 4, 2026</td><td></td><td></td><td></td><td>Mixture of experts, linear and sparse attention</td><td>In development, first layers checked</td></tr>
-  <tr><td>Inkling 2 Mini</td><td>Nov 20, 2026</td><td>864–997</td><td></td><td>1,024</td><td>Mixture of experts</td><td>Runs, long context in development</td></tr>
+  <tr><td>Qwen4-35B-A3B</td><td>Dec 4, 2026</td><td>1,231–2,005</td><td>1,538 after 109K</td><td>109,392</td><td>Mixture of experts, linear and sparse attention</td><td>Complete, code released</td></tr>
+  <tr><td>Inkling 2 Mini</td><td>Nov 20, 2026</td><td>849–1,031</td><td>823 after 200K</td><td>217,000</td><td>Mixture of experts, middle layers run three times</td><td>Complete, code released</td></tr>
   <tr><td>Qwen3.8-27B</td><td>Aug 14, 2026</td><td>810–1,227</td><td>568 after 40K</td><td>44,352</td><td>Dense, linear and full attention</td><td>Complete, code released</td></tr>
-  <tr><td>Muse Glimmer 30B</td><td>Aug 10, 2026</td><td>1,121–1,904</td><td>1,259 after 130K</td><td>131,072</td><td>Dense, with a drafter model on the same wafer</td><td>Complete</td></tr>
-  <tr><td>Gemma 4 26B</td><td>Apr 2, 2026</td><td>1,546–2,388</td><td>1,558 after 64K</td><td>131,508</td><td>Mixture of experts</td><td>Complete</td></tr>
+  <tr><td>Muse Glimmer 30B</td><td>Aug 10, 2026</td><td>1,412–2,406</td><td>1,517 after 130K</td><td>131,072</td><td>Dense, with a drafter model on the same wafer</td><td>Complete, code released</td></tr>
+  <tr><td>Gemma 4 26B</td><td>Apr 2, 2026</td><td>2,906–6,253</td><td>2,116 after 130K</td><td>131,508</td><td>Mixture of experts, with a drafter model on the same wafer</td><td>Complete, code released</td></tr>
   <tr><td>GPT-OSS-20B</td><td>Aug 5, 2025</td><td>2,199–3,192</td><td>1,632 after 130K</td><td>131,072</td><td>Mixture of experts</td><td>Complete, code released</td></tr>
-  <tr><td>DeepSeek-V2-Lite</td><td>May 16, 2024</td><td>1,897–2,435</td><td>1,129 after 64K</td><td>163,840</td><td>Mixture of experts, latent attention</td><td>Complete</td></tr>
+  <tr><td>DeepSeek-V2-Lite</td><td>May 16, 2024</td><td>1,897–2,435</td><td>811 after 130K</td><td>163,840</td><td>Mixture of experts, latent attention</td><td>Complete, code released</td></tr>
   </tbody></table></div>
 </section>
 
@@ -51,12 +51,23 @@
 
 <section id="long">
   <h2>Speed at long contexts</h2>
-  <p>Decoding speed of the five complete models after prompts of different lengths, one conversation at a time.</p>
+  <p>Decoding speed of the seven complete models after prompts of different lengths, one conversation at a time.</p>
   <figure class="chart"><div id="legend" class="legend"></div><div id="line"></div><div id="tip" class="tip" hidden></div>
-  <figcaption>Measured on a CS-3 with speculative decoding on the wafer, which never changes the output. Each prompt is a long text with a question at the end; the first point is a short chat question. Hollow points: the speed is measured, the answer is still being compared with an exact reference model. Qwen3.8-27B stops at 44,352 tokens, where its on-chip memory is full.</figcaption></figure>
+  <figcaption>Measured on a CS-3 with speculative decoding on the wafer, which never changes the output. Each prompt is a long text with a question at the end; the first point is a short chat question. Every model&rsquo;s answers were compared token by token with a reference model, and at most 0.35% of the tokens differ by more than a near tie. For Qwen4-35B-A3B the reference has the wafer&rsquo;s rounded weights. The chart stops at 130,000 tokens; Inkling 2 Mini also reads 200,000 and then writes 823 tokens/s. Qwen4-35B-A3B stops at 109,392 tokens and Qwen3.8-27B at 44,352, where their on-chip memory is full.</figcaption></figure>
   <details><summary>Show the numbers</summary><div class="scroll"><table id="nums"></table></div></details>
+  <details><summary>How the answers were checked</summary>
+  <p class="check-note">The reference model reads the prompt and the wafer&rsquo;s own answer. At every step the wafer&rsquo;s token must be the reference&rsquo;s first choice, or its second choice at most 0.5 logits behind. Everything else counts as different.</p>
+  <div class="scroll"><table class="checks"><thead><tr><th>Model</th><th>Tokens compared</th><th>Different</th><th>Reference</th></tr></thead><tbody>
+  <tr><td>Qwen4-35B-A3B</td><td>3,280</td><td>3</td><td>The model with the wafer&rsquo;s rounded weights and number formats, not the original weights</td></tr>
+  <tr><td>Inkling 2 Mini</td><td>14,092</td><td>9</td><td>Released weights, exact arithmetic</td></tr>
+  <tr><td>Qwen3.8-27B</td><td>2,041 after a prompt of 40,000, and short chats</td><td>2, none in the short chats</td><td>Released weights, with the same 8-bit KV cache as on the wafer</td></tr>
+  <tr><td>Muse Glimmer 30B</td><td>13,457</td><td>0</td><td>Released 4-bit weights, exact arithmetic</td></tr>
+  <tr><td>Gemma 4 26B</td><td>5,512</td><td>1</td><td>Released 4-bit weights, exact arithmetic</td></tr>
+  <tr><td>GPT-OSS-20B</td><td>5,315</td><td>1</td><td>Released weights, exact arithmetic</td></tr>
+  <tr><td>DeepSeek-V2-Lite</td><td>5,721</td><td>20</td><td>Released weights, exact arithmetic; the differences come from the 8-bit weights on the wafer</td></tr>
+  </tbody></table></div></details>
 </section>
 </main>
 <footer><p>By <a href="../">Lingzhi Yang</a>, Stony Brook University.</p>This research used resources of the Argonne Leadership Computing Facility, a U.S. Department of Energy (DOE) Office of Science user facility at Argonne National Laboratory, supported by the Office of Science of the U.S. DOE under Contract No. DE-AC02-06CH11357. This is an independent academic project, not a Cerebras product.</footer>
-<script src="wafer.js?v=20261204-2"></script><script src="layer.js"></script><script src="page.js?v=20261204-3"></script>
+<script src="wafer.js?v=20261204-2"></script><script src="layer.js"></script><script src="page.js?v=20261223-1"></script>
 </body></html>

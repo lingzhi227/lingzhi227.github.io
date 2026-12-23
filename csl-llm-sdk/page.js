@@ -26,30 +26,34 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 })();
 /* decoding speed against prompt length */
 (() => {
-  /* tokens per second after a prompt of so many tokens; the third value 1 means that the answer is still being checked
-     gpt-oss: models/gptoss20b/docs/results.md, wafer-hw-005; Qwen3.8: models/qwen38/docs/results.md, rc3; DeepSeek, Gemma 4: README of the model, 2026-12-04;
-     Muse Glimmer: design.md, wafer-hw-007, drafts and lookup; the first point is always the chat question, for Qwen3.8 the mean below position 1,000 */
+  /* tokens per second after a prompt of so many tokens; the third value 1 means that the answer has not been compared with the exact reference yet
+     gpt-oss: models/gptoss20b/docs/results.md, wafer-hw-005; Qwen3.8: models/qwen38/docs/results.md, rc3; DeepSeek: README, walk of the public code, 2026-12-22; Gemma 4: public README, version 2 with the drafter, run walk-version-2, 2026-12-22;
+     Muse Glimmer: public docs/results.md, wafer-hw-010, column "As the service runs"; Qwen4: public README, third release, wafer-hw-019 with drafts; the first point is always the chat question, for Qwen3.8 the mean below position 1,000; Inkling 2 Mini: public docs/results.md, walk-release-r1, with guesses (200K point 823 left out: the axis ends at 130K) */
   const S = [
     { n: 'GPT-OSS-20B', c: 'var(--s1)', d: [[85, 2199], [8000, 2195], [32000, 1961], [64000, 1902], [130000, 1632]] },
-    { n: 'Muse Glimmer 30B', c: 'var(--s4)', d: [[112, 1339], [7979, 1668], [31981, 1627], [63996, 1516], [130583, 1259]] },
-    { n: 'Gemma 4 26B', c: 'var(--s5)', d: [[31, 1546], [8000, 1846], [32000, 1548], [64000, 1558], [130000, 1117, 1]] },
-    { n: 'DeepSeek-V2-Lite', c: 'var(--s2)', d: [[25, 1981], [8000, 1866], [16000, 1672], [32000, 1704], [64000, 1129], [130000, 808, 1]] },
+    { n: 'Muse Glimmer 30B', c: 'var(--s4)', d: [[112, 1694], [7979, 2083], [31981, 1991], [63996, 1893], [130583, 1517]] },
+    { n: 'Gemma 4 26B', c: 'var(--s5)', d: [[31, 3359], [8000, 3476], [32000, 2938], [64000, 2836], [130000, 2116]] },
+    { n: 'DeepSeek-V2-Lite', c: 'var(--s2)', d: [[25, 1980], [8000, 1866], [16000, 1723], [32000, 1704], [64000, 1115], [130000, 811]] },
+    { n: 'Qwen4-35B-A3B', c: 'var(--s6)', d: [[41, 1231], [8000, 1627], [32000, 1649], [64000, 1524], [100000, 1545]] },
+    { n: 'Inkling 2 Mini', c: 'var(--s7)', d: [[34, 849], [7638, 1113], [31738, 1105], [63908, 1027], [129772, 942]] },
     { n: 'Qwen3.8-27B', c: 'var(--s3)', d: [[1000, 1052], [40417, 568]] }
   ];
   const draw = () => {
-  const small = $('#line').clientWidth < 620, w = small ? 400 : 1000, h = small ? 340 : 440, l = small ? 46 : 56, r = small ? 14 : 166, t = 14, b = 46, X = v => l + v / 130000 * (w - l - r), Y = v => h - b - v / 2500 * (h - t - b);
-  let g = ''; for (const v of [0, 500, 1000, 1500, 2000, 2500]) g += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 10}" y="${Y(v) + 5}" text-anchor="end">${fmt(v)}</text>`;
+  const small = $('#line').clientWidth < 620, w = small ? 400 : 1000, h = small ? 340 : 440, l = small ? 46 : 56, r = small ? 14 : 166, t = 14, b = 46, X = v => l + v / 130000 * (w - l - r), Y = v => h - b - v / 3500 * (h - t - b);
+  let g = ''; for (const v of [0, 500, 1000, 1500, 2000, 2500, 3000, 3500]) g += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 10}" y="${Y(v) + 5}" text-anchor="end">${fmt(v)}</text>`;
   for (const v of small ? [0, 64000, 130000] : [0, 32000, 64000, 96000, 130000]) g += `<text x="${X(v)}" y="${h - b + 22}" text-anchor="middle">${v ? v / 1000 + 'K' : 0}</text>`;
   g += `<text x="${(l + w - r) / 2}" y="${h - 4}" text-anchor="middle">Prompt length, tokens</text>`;
-  S.forEach(s => { g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.d.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`; s.d.forEach(p => g += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${p[2] ? 'var(--bg)' : s.c}" stroke="${p[2] ? s.c : 'var(--bg)'}" stroke-width="2"/>`); const e = s.d[s.d.length - 1]; if (!small) g += `<text class="name" x="${X(e[0]) + 12}" y="${Y(e[1]) + 5}">${s.n}</text>`; });
-  $('#line').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Decoding speed in tokens per second against prompt length for five models">${g}<line id="cross" y1="${t}" y2="${h - b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
+  S.forEach(s => { g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.d.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`; s.d.forEach(p => g += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${p[2] ? 'var(--bg)' : s.c}" stroke="${p[2] ? s.c : 'var(--bg)'}" stroke-width="2"/>`); });
+  /* names at the line ends: at least 19 units apart at the right edge, below the point where a line ends earlier */
+  if (!small) { let last = -99; S.map(s => ({ n: s.n, e: s.d[s.d.length - 1] })).sort((a, b) => b.e[1] - a.e[1]).forEach(({ n, e }) => { const edge = e[0] > 120000, y = edge ? Math.max(Y(e[1]) + 5, last + 19) : Y(e[1]) + 24; if (edge) last = y; g += `<text class="name" x="${edge ? X(130000) + 14 : X(e[0])}" y="${y}"${edge ? '' : ' text-anchor="middle"'}>${n}</text>`; }); }
+  $('#line').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Decoding speed in tokens per second against prompt length for seven models">${g}<line id="cross" y1="${t}" y2="${h - b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
   $('#legend').innerHTML = S.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('') + '<span style="color:var(--muted)">tokens per second</span>';
   const pts = S.flatMap(s => s.d.map(p => ({ s, x: p[0], y: p[1] }))), svg = $('#line svg'), tip = $('#tip'), cross = $('#cross');
   svg.addEventListener('pointermove', e => { const q = svg.getBoundingClientRect(), k = w / q.width, mx = (e.clientX - q.left) * k; const near = pts.reduce((a, p) => Math.abs(X(p.x) - mx) < Math.abs(X(a.x) - mx) ? p : a), same = pts.filter(p => Math.abs(X(p.x) - X(near.x)) < 6); cross.setAttribute('x1', X(near.x)); cross.setAttribute('x2', X(near.x)); cross.setAttribute('visibility', 'visible');
-    tip.innerHTML = same.map(p => `<i style="background:${p.s.c}"></i>${p.s.n}, ${fmt(p.x)} tokens: <b>${fmt(p.y)}</b>/s${p.s.d.find(q => q[0] === p.x)[2] ? ', answer being checked' : ''}`).join('<br>'); tip.hidden = false; const left = X(near.x) / k + 14; tip.style.left = Math.max(0, Math.min(left, q.width - tip.offsetWidth)) + 'px'; tip.style.top = '60px'; });
+    tip.innerHTML = same.map(p => `<i style="background:${p.s.c}"></i>${p.s.n}, ${fmt(p.x)} tokens: <b>${fmt(p.y)}</b>/s${p.s.d.find(q => q[0] === p.x)[2] ? ', answer not compared yet' : ''}`).join('<br>'); tip.hidden = false; const left = X(near.x) / k + 14; tip.style.left = Math.max(0, Math.min(left, q.width - tip.offsetWidth)) + 'px'; tip.style.top = '60px'; });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
   };
   draw(); let was = $('#line').clientWidth < 620; addEventListener('resize', () => { const now = $('#line').clientWidth < 620; if (now !== was) { was = now; draw(); } });
-  const rows = [['Short', 0, 1500], ['8,000', 7000, 9000], ['16,000', 15000, 17000], ['32,000', 31000, 33000], ['40,417', 40000, 41000], ['64,000', 63000, 65000], ['130,000', 129000, 131000]];
-  $('#nums').innerHTML = '<thead><tr><th>Prompt tokens</th>' + S.map(s => `<th>${s.n}</th>`).join('') + '</tr></thead><tbody>' + rows.map(([n, lo, hi]) => `<tr><td>${n}</td>` + S.map(s => { const p = s.d.find(q => q[0] >= lo && q[0] <= hi); return `<td>${p ? fmt(p[1]) + (p[2] ? '*' : '') : ''}</td>`; }).join('') + '</tr>').join('') + '</tbody><tfoot><tr><td colspan="6">* answer still being checked</td></tr></tfoot>';
+  const rows = [['Short', 0, 1500], ['8,000', 7000, 9000], ['16,000', 15000, 17000], ['32,000', 31000, 33000], ['40,417', 40000, 41000], ['64,000', 63000, 65000], ['100,000', 99000, 101000], ['130,000', 129000, 131000]];
+  $('#nums').innerHTML = '<thead><tr><th>Prompt tokens</th>' + S.map(s => `<th>${s.n}</th>`).join('') + '</tr></thead><tbody>' + rows.map(([n, lo, hi]) => `<tr><td>${n}</td>` + S.map(s => { const p = s.d.find(q => q[0] >= lo && q[0] <= hi); return `<td>${p ? fmt(p[1]) + (p[2] ? '*' : '') : ''}</td>`; }).join('') + '</tr>').join('') + '</tbody>' + (S.some(s => s.d.some(p => p[2])) ? '<tfoot><tr><td colspan="8">* answer not compared with the reference yet</td></tr></tfoot>' : '');
 })();
