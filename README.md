@@ -32,7 +32,7 @@ With the local server running, `tools/previews/make.sh` renders the two images t
 
 ## CSL-LLM-SDK page
 
-`csl-llm-sdk/` is one page: the table of models (newest model first), the animation, the replay, and the speeds at long contexts. `wafer.js` draws the whole wafer, `layer.js` one layer step by step (also used on the GPU and wafer page), `page.js` the replay and the chart. The numbers come from the `results.md` and `README.md` files of the models; the comment above the numbers in `page.js` says which run. To render the GIF again, from `csl-llm-sdk/`:
+`csl-llm-sdk/` is one page: the table of models (newest model first), the animation, the replay, and the speeds at long contexts. `wafer-six.js` draws the whole wafer and `layer-six.js` one layer step by step; `wafer.js` and `layer.js` draw the first layout (still used on the GPU and wafer page), `page.js` the replay and the chart. The numbers come from the `results.md` and `README.md` files of the models; the comment above the numbers in `page.js` says which run. To render the GIF again, from `csl-llm-sdk/`:
 
 ```sh
 node tools/make_gif.js 780 | ffmpeg -y -f rawvideo -pix_fmt rgb24 -s 780x504 -r 20 -i - -vf "split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none" wafer.gif
