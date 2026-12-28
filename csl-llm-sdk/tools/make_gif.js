@@ -1,6 +1,6 @@
 // node tools/make_gif.js | ffmpeg ... (see README): renders wafer-six.js into raw RGB frames without a browser
 const { Wafer } = require('../wafer-six.js');
-const w = +process.argv[2] || 780, h = Math.round(w * Wafer.H / Wafer.W / 2) * 2, fps = 20, n = Math.round(Wafer.LOOP * fps);
+const w = +process.argv[2] || 780, h = +process.argv[3] || Math.round(w * Wafer.H / Wafer.W / 2) * 2, fps = 20, n = Math.round(Wafer.LOOP * fps);
 const buf = Buffer.alloc(w * h * 3); let fill = [0, 0, 0], alpha = 1;
 const ctx = {
   set fillStyle(s) { fill = s.match(/\d+/g).map(Number); }, set globalAlpha(a) { alpha = a; },
